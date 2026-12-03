@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360" role="img" aria-labelledby="title desc">
+  <title id="title">Incident-beam coordinate frame</title>
+  <desc id="desc">At the origin, x points right, y points up, and z points toward the viewer, along the beam axis.</desc>
+  <defs>
+    <marker id="arrow-x" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/>
+    </marker>
+    <marker id="arrow-y" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#137333"/>
+    </marker>
+  </defs>
+  <rect width="640" height="360" fill="white"/>
+  <text x="320" y="38" text-anchor="middle" font-family="sans-serif" font-size="22" font-weight="bold">Incident-beam frame</text>
+  <circle cx="300" cy="205" r="7" fill="#174ea6"/>
+  <line x1="300" y1="205" x2="510" y2="205" stroke="#b3261e" stroke-width="4" marker-end="url(#arrow-x)"/>
+  <line x1="300" y1="205" x2="300" y2="82" stroke="#137333" stroke-width="4" marker-end="url(#arrow-y)"/>
+  <circle cx="300" cy="205" r="24" fill="none" stroke="#174ea6" stroke-width="3"/>
+  <circle cx="300" cy="205" r="5" fill="#174ea6"/>
+  <text x="526" y="212" font-family="sans-serif" font-size="20" fill="#b3261e">x: horizontal</text>
+  <text x="312" y="78" font-family="sans-serif" font-size="20" fill="#137333">y: vertical</text>
+  <text x="340" y="256" font-family="sans-serif" font-size="20" fill="#174ea6">z: longitudinal (toward viewer)</text>
+  <text x="320" y="318" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#444">The axes are right-handed: x × y = z.</text>
+</svg>

@@ -1,0 +1,10 @@
+# Python dependencies for building the Sphinx documentation.
+sphinx
+breathe
+sphinx-gallery
+sphinx_rtd_theme
+sphinx-copybutton
+numpydoc
+ipython
+matplotlib
+pillow

@@ -4,6 +4,11 @@ srwpy package
 Submodules
 ----------
 
+The compiled ``srwpy.srwlpy`` extension is not expanded here; its Python-facing
+wrappers are documented in ``srwlib`` and ``srwl_bl``. The brightness utility
+module is also omitted because its three correction-table resources are not
+present in the repository or package data.
+
 srwpy.SRWLIB\_ExampleViewDataFile module
 ----------------------------------------
 
@@ -44,6 +49,22 @@ srwpy.srwl\_uti\_mag module
    :undoc-members:
    :show-inheritance:
 
+srwpy.srwl\_uti\_opt module
+---------------------------
+
+.. automodule:: srwpy.srwl_uti_opt
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+srwpy.srwl\_uti\_rec\_fth module
+--------------------------------
+
+.. automodule:: srwpy.srwl_uti_rec_fth
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 srwpy.srwl\_uti\_smp module
 ---------------------------
 
@@ -56,6 +77,14 @@ srwpy.srwl\_uti\_smp\_rnd\_obj2d module
 ---------------------------------------
 
 .. automodule:: srwpy.srwl_uti_smp_rnd_obj2d
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+srwpy.srwl\_uti\_smp\_rnd\_obj3d module
+---------------------------------------
+
+.. automodule:: srwpy.srwl_uti_smp_rnd_obj3d
    :members:
    :undoc-members:
    :show-inheritance:
@@ -84,10 +113,10 @@ srwpy.srwlib module
    :undoc-members:
    :show-inheritance:
 
-srwpy.srwlpy module
--------------------
+srwpy.uti\_cp\_prj module
+-------------------------
 
-.. automodule:: srwpy.srwlpy
+.. automodule:: srwpy.uti_cp_prj
    :members:
    :undoc-members:
    :show-inheritance:
@@ -108,10 +137,34 @@ srwpy.uti\_io\_genesis module
    :undoc-members:
    :show-inheritance:
 
+srwpy.uti\_mag module
+---------------------
+
+.. automodule:: srwpy.uti_mag
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 srwpy.uti\_math module
 ----------------------
 
 .. automodule:: srwpy.uti_math
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+srwpy.uti\_math\_eigen module
+-----------------------------
+
+.. automodule:: srwpy.uti_math_eigen
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+srwpy.uti\_mtrl module
+----------------------
+
+.. automodule:: srwpy.uti_mtrl
    :members:
    :undoc-members:
    :show-inheritance:

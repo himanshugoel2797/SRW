@@ -12,13 +12,23 @@ SRW Documentation
    :maxdepth: 2
    :caption: Knowledge
 
-   knowledge/optical_element
+   knowledge/propagation_parameters
+   knowledge/coordinate_conventions
 
 .. toctree::
-   :maxdepth: 1
-   :caption: Examples Gallery
+   :maxdepth: 2
+   :caption: Optical Elements
 
-   cookbook/index
+   optical_elements/drift
+   optical_elements/mirrors
+
+.. ifconfig:: "sphinx_gallery.gen_gallery" in extensions
+
+   .. toctree::
+      :maxdepth: 1
+      :caption: Examples Gallery
+
+      cookbook/index
 
 .. toctree::
    :maxdepth: 1
@@ -31,4 +41,5 @@ SRW Documentation
    :caption: Developers
 
    api/index
+   development
    release-history

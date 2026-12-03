@@ -2,139 +2,82 @@
 Installation
 ============
 
-SRW uses leverages the OS portability features of CMake for its build system.
-This package consists of a C++ library and client libraries for:
+SRW supports both GNU Make and CMake build workflows. CMake can build the C
+client, while the repository's Make workflow builds the C++ core and Python
+binding.
 
-- C
-- Python
-- Igor PRO
-
-------------
-Dependencies
-------------
-
-SRW depends on the following external dependencies:
-
-- CMake >= 3.12
-- C/C++ compiler
-- FFTW library (3.x for regular build or 2.x if selecting OpenMP)
-
-Note: The proper FFTW library will be built as part of the C++ library if not found on the system.
-
-Optional Dependencies
-=====================
-
-- Python 2.7 or 3.6+ (required for Python client)
-- Igor Pro (required for Igor Pro client)
-- Igor XOP (required for Igor Pro client)
-
----------------
-Build Procedure
----------------
-
-As mentioned above, SRW relies on CMake for generation of the files necessary for
-building the main SRW and client libraries.
-
-For users looking for the Python client, the procedure is very straightforward
-and does not require source build. Please find the instructions below.
-
-The Source Build is only recommended for users that need the main SRW library to
-link with other code or the C and Igor client libraries.
-
-Source Build
-============
-
-Before diving on the details for the source build of SRW library it is important
-to first look into the options available via CMake to configure the build and install
-of the package.
-
-CMake Options
-^^^^^^^^^^^^^
-
-Here are the cmake options along with their usage and description for SRW library.
-
-======================  ====== =============================================== ==========================================================
-Option                  Type   Usage                                           Description
-======================  ====== =============================================== ==========================================================
--DUSE_OPENMP            (bool) -DUSE_OPENMP=<ON|OFF>                           Whether or not to build OpenMP capable library
--DBUILD_CLIENT_C 		(bool) -DBUILD_CLIENT_C=<ON|OFF>                       Whether or not to build the C client library
--DBUILD_CLIENT_PYTHON   (bool) -DBUILD_CLIENT_PYTHON=<ON|OFF>                  Whether or not to build the Python client library
--DCMAKE_INSTALL_PREFIX  (str)  -DCMAKE_INSTALL_PREFIX=/home/user/software/SRW  The path in which to install the build artifacts
-======================  ====== =============================================== ==========================================================
-
-
-Linux/macOS Instructions
-^^^^^^^^^^^^^^^^^^^^^^^^
-
-When building cmake-based projects, it is common practice to do so in a folder other than the project root directory.
-
-As a way to demonstrate how to build and install the SRW library we will simulate a case in which an user wants to
-build and install the SRW library (with OpenMP) along with the C client only and have it installed at a specific folder under its home directory.
-
-Here are the steps::
-
-  $ cd SRW  # This is the folder in which you have the SRW code
-  $ mkdir build
-  $ cd build
-  $ cmake .. -DUSE_OPENMP=ON -DBUILD_CLIENT_C=ON -DCMAKE_INSTALL_PREFIX=/home/user/my_install_folder/
-  $ make
-  $ make install
-
-Windows
-^^^^^^^
-
-When building cmake-based projects, it is common practice to do so in a folder other than the project root directory.
-
-As a way to demonstrate how to build and install the SRW library we will simulate a case in which an user wants to
-build and install the SRW library (with OpenMP) along with the C client only and have it installed at a specific folder under its C: drive.
-
-Here are the steps::
-
-  $ cd SRW  # This is the folder in which you have the SRW code
-  $ mkdir build
-  $ cd build
-  $ cmake .. -GNMake Makefiles -DUSE_OPENMP=ON -DBUILD_CLIENT_C=ON -DCMAKE_INSTALL_PREFIX=C:\my_install_folder
-  $ cmake --build . --config Release --target install
-
-
-Note: For Windows it is necessary to specify the *-G* option to select a build system that does not support multi-configuration builds otherwise it will install
-the artifacts in a folder called Release or Debug depending on the *--config* selected.
-
-Python Client
+Prerequisites
 =============
 
-When installing the Python client, it will automatically take care of building
-the SRW library as part of the process.
+- A C and C++ compiler
+- FFTW; ``make all`` builds the bundled FFTW sources, while the default Make
+  target links against system FFTW libraries. CMake can also build its bundled
+  FFTW sources when no suitable system library is available.
+- GNU Make for the Make workflow
+- CMake 3.12 or newer for the CMake workflow
 
-Linux/macOS Instructions
-^^^^^^^^^^^^^^^^^^^^^^^^
+The Python binding requires Python development headers and the runtime
+dependencies listed in ``env/python/requirements.txt``. The Make workflow also
+uses setuptools; the pip installation instructions below require pip.
 
-In order to install the regular SRW (non-OpenMP) do::
+This repository does not currently declare a supported Python version range in
+its package metadata. Check that the Python version you use is compatible with
+the runtime dependencies and build tools available on your platform.
 
-  $ cd python
-  $ python setup.py install
+GNU Make
+========
 
-In order to install the OpenMP capable SRW do::
+From the repository root, build the C++ core and Python binding, including the
+bundled FFTW libraries, with::
 
-  $ cd python
-  $ MODE=omp python setup.py install
+  make all
 
-Windows
-^^^^^^^
+For an OpenMP build, use::
 
-In order to install the regular SRW (non-OpenMP) do::
+  make all MODE=omp
 
-  $ cd python
-  $ python setup.py install
+The default ``make`` target builds the core and Python binding but expects
+compatible FFTW libraries to be available on the system. The Make workflow
+places the Python extension in ``env/python/srwpy``; install the Python runtime
+dependencies before using the package. Building the C client is supported by
+the CMake workflow below.
 
-In order to install the OpenMP capable SRW do::
+C++ library and C client
+========================
 
-  $ cd python
-  $ set MODE=omp
-  $ python setup.py install
+From the repository root, configure and build the library and C client with
+CMake::
 
+  cmake -S . -B build -DBUILD_CLIENT_C=ON -DUSE_CUDA=OFF
+  cmake --build build --parallel
 
-Igor Pro Client
-===============
+For an OpenMP build, also add ``-DUSE_OPENMP=ON``. These commands build the
+CPU version; GPU acceleration requires a configured CUDA toolkit. CMake options
+are defined in the top-level ``CMakeLists.txt``.
 
-TODO
+Python client
+=============
+
+From the repository root, install the Python client and its dependencies with::
+
+  CMAKE_ARGS="-DUSE_CUDA=OFF" python -m pip install ./env/python
+
+The package build compiles the native SRW extension. To build with OpenMP on
+Linux or macOS, set ``MODE=omp`` for the installation command::
+
+  MODE=omp CMAKE_ARGS="-DUSE_CUDA=OFF" python -m pip install ./env/python
+
+On Windows Command Prompt, install the CPU version with::
+
+  set CMAKE_ARGS=-DUSE_CUDA=OFF
+  python -m pip install .\env\python
+
+To enable OpenMP on Windows, also set ``MODE=omp`` before running the install
+command.
+
+Igor Pro
+========
+
+The Igor Pro client has platform- and SDK-specific setup and is not covered by
+these CMake or Python installation steps. The repository's legacy Igor Pro
+release materials and startup notes are under ``env/release/srw_igor``.
