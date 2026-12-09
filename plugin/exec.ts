@@ -1,0 +1,107 @@
+// Process execution with guaranteed full-log capture. argv only; never a pipe.
+
+import { createHash } from "node:crypto"
+import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs"
+import { join } from "node:path"
+
+export function shq(s: string): string {
+  if (s === "") return "''"
+  return /^[A-Za-z0-9_@%+=:,./-]+$/.test(s) ? s : "'" + s.replace(/'/g, "'\\''") + "'"
+}
+
+export interface ExecResult {
+  code: number
+  timedOut: boolean
+  logPath: string
+  durationMs: number
+  text: string
+}
+
+export async function execCapture(
+  argv: string[],
+  opts: { cwd: string; env?: Record<string, string | undefined>; timeoutMs?: number; logDir: string },
+): Promise<ExecResult> {
+  mkdirSync(opts.logDir, { recursive: true })
+  const logPath = join(opts.logDir, crypto.randomUUID().replace(/-/g, "").slice(0, 16) + ".log")
+  const start = Date.now()
+  let code = 0
+  let timedOut = false
+  let out = ""
+  let err = ""
+  try {
+    const proc = Bun.spawn(argv, {
+      cwd: opts.cwd,
+      env: { ...process.env, ...(opts.env ?? {}) },
+      stdout: "pipe",
+      stderr: "pipe",
+    })
+    let timer: ReturnType<typeof setTimeout> | null = null
+    if (opts.timeoutMs && opts.timeoutMs > 0) {
+      timer = setTimeout(() => {
+        timedOut = true
+        try {
+          proc.kill()
+        } catch {}
+      }, opts.timeoutMs)
+    }
+    ;[out, err] = await Promise.all([
+      new Response(proc.stdout).text(),
+      new Response(proc.stderr).text(),
+    ])
+    code = await proc.exited
+    if (timer) clearTimeout(timer)
+  } catch (e: any) {
+    err = String(e?.message ?? e)
+    code = 127
+  }
+  const text = "$ " + argv.map(shq).join(" ") + "\n" + out + (err ? "\n--- stderr ---\n" + err : "")
+  writeFileSync(logPath, text)
+  return { code: timedOut ? 124 : code, timedOut, logPath, durationMs: Date.now() - start, text }
+}
+
+export function headLines(text: string, n: number): string {
+  return text.split("\n").slice(0, Math.max(n, 1)).join("\n")
+}
+
+export function tailLines(text: string, n: number): string {
+  const lines = text.split("\n")
+  return lines.slice(Math.max(lines.length - n, 0)).join("\n")
+}
+
+export function readLog(
+  path: string,
+  opts: { grep?: string; tail?: number; head?: number },
+): string {
+  if (!existsSync(path)) return `(missing log: ${path})`
+  let text = readFileSync(path, "utf8")
+  if (opts.head) text = headLines(text, opts.head)
+  else if (opts.tail) text = tailLines(text, opts.tail)
+  if (opts.grep) {
+    const hits = text.split("\n").filter((l) => l.includes(opts.grep as string))
+    text = hits.length ? hits.join("\n") : `(no lines matching ${JSON.stringify(opts.grep)})`
+  }
+  return text
+}
+
+export function git(root: string, args: string[]): { code: number; out: string } {
+  try {
+    const p = Bun.spawnSync(["git", "-C", root, ...args], { stdout: "pipe", stderr: "pipe" })
+    return { code: p.exitCode ?? 0, out: (p.stdout ?? "").toString() }
+  } catch {
+    return { code: 127, out: "" }
+  }
+}
+
+export function treeHash(root: string, paths?: string[]): string {
+  const h = createHash("sha256")
+  h.update(git(root, ["rev-parse", "HEAD"]).out)
+  const statusArgs = ["status", "--porcelain"]
+  const diffArgs = ["diff", "HEAD"]
+  if (paths && paths.length) {
+    statusArgs.push("--", ...paths)
+    diffArgs.push("--", ...paths)
+  }
+  h.update(git(root, statusArgs).out)
+  h.update(git(root, diffArgs).out)
+  return h.digest("hex")
+}

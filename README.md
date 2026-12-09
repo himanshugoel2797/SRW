@@ -1,45 +1,51 @@
 # SRW Research Harness
 
-A semi-automated research harness for synchrotron-radiation / physical-optics
-modeling (SRW) and for developing SRW itself. It drives any OpenAI-compatible
-LLM endpoint, and — crucially — **enforces discipline in the harness, not the
-prompt**: tests are throttled and cached, logs are never lost to a pipe, shell
-chaining is avoided, subagents are isolated and budgeted, git is auto-initialised,
-and "done" is decided by an external oracle.
+A marker-gated **OpenCode v2 plugin + subagents + skills** for semi-automated
+synchrotron-radiation / physical-optics research (SRW) and SRW development.
 
-## Status
+It enforces, in the harness rather than the prompt, the discipline that models
+reliably ignore: tests are throttled and cached, logs are never lost, shell
+chaining is avoided, subagents are restricted and budgeted, and "done" is
+decided by an independent verifier.
 
-Phase **P0 — enforcement core**. See `ARCHITECTURE.md` for the full design.
+## Design
 
-## Quick start
+See [ARCHITECTURE.md](ARCHITECTURE.md). The harness is **global but inert**:
+it activates only where a `research.toml` marker exists, so ordinary OpenCode
+use is unaffected.
 
-```bash
-# 1. environment (micromamba; Python 3.12)
-micromamba create -y -p .env -c conda-forge python=3.12 pip pydantic pydantic-settings httpx rich tomli-w pytest
+## Install
 
-# 2. configure
-cp config.example.toml config.toml   # edit endpoint/model
-export OPENAI_API_KEY=...
-
-# 3. use
-.env/bin/python -m harness.cli env
-.env/bin/python -m harness.cli policy show
-.env/bin/python -m harness.cli run "build the srwpy example and run the fast tests"
+```sh
+# plugin is referenced from the global config (already wired):
+#   ~/.config/opencode/opencode.json -> "plugins": ["/path/to/plugin"]
+# then, in any research project, drop a marker:
+cp /path/to/plugin/../research.toml ./research.toml
 ```
+
+## Use
+
+```
+/pursue <goal>     # loop implementer→verifier until verified
+/study <topic>     # researcher → implementer → verifier
+/verify [aspect]   # independent verification
+/lit <topic>       # literature survey
+/draft             # internal LaTeX draft from results
+```
+
+Subagents: `researcher`, `implementer`, `verifier`, `physics-critic`, `drafter`.
 
 ## Layout
 
 ```
-src/harness/
-  config.py       typed settings (pydantic)
-  hooks.py        lifecycle hook bus (the enforcement primitive)
-  policy.py       built-in policies (no-chaining, path scope, fail-closed)
-  exec/           argv runner + guaranteed log capture + log tools
-  vcs.py          git auto-init / checkpoint
-  env.py          environment manager
-  tests_cache.py  content-addressed test throttle
-  prov/           provenance records + content-addressed store
-  tools/          tool registry + general tools
-  llm/            OpenAI-compatible client + agent loop
-  cli.py          command line
+plugin/
+  index.ts        gated setup; registers tools/hooks/commands/agents/skills
+  config.ts       marker discovery + research.toml parsing
+  exec.ts         argv exec with full-log capture; git/tree-hash helpers
+  tools.ts        run, log, run_tests (cached), record
+  hooks.ts        permission/tool/shell hooks (the enforcement)
+  pursue.ts       /pursue loop and helper commands
+  agents/*.md     restricted subagents
+  skills/*/SKILL.md
+research.toml     marker + config
 ```

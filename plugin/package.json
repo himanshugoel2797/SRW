@@ -1,0 +1,13 @@
+{
+  "name": "opencode-research-harness",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Marker-gated research harness for OpenCode: enforced discipline, restricted subagents, provenance.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "files": ["index.ts", "config.ts", "exec.ts", "tools.ts", "hooks.ts", "pursue.ts", "agents", "skills"],
+  "dependencies": {
+    "@opencode/plugin": "latest"
+  }
+}
