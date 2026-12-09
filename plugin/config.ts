@@ -30,7 +30,7 @@ verifier = 40
 drafter = 30
 
 [paths]
-write_roots = ["src", "scripts", "runs", "docs", "tests", "notes", "plugin"]
+write_roots = ["src", "scripts", "runs", "docs", "tests", "notes", "specs"]
 state_dir = ".srw-research"
 
 [env]
@@ -188,7 +188,7 @@ export function loadConfig(markerPath: string): ResearchConfig {
       subagentSteps: { ...DEFAULT_STEPS, ...(limits.subagent_steps ?? {}) },
     },
     paths: {
-      writeRoots: (paths.write_roots as string[]) ?? ["src", "scripts", "runs", "docs", "tests", "notes", "plugin"],
+      writeRoots: (paths.write_roots as string[]) ?? ["src", "scripts", "runs", "docs", "tests", "notes", "specs"],
       stateDir: String(paths.state_dir ?? ".srw-research"),
     },
     env: { python: String(env.python ?? "python3") },

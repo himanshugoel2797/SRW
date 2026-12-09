@@ -37,8 +37,25 @@ permissions/policies are needed; scoping rides on per-agent `permissions`.
 - `hooks.ts` — `permission.evaluate` (deny/ask: compound shell, destructive ops,
   subagent writes outside write roots), `shell.create.before` (pipefail),
   `session.context` (hide edit tools from verifier).
-- `agents/*.md` — `researcher`, `implementer`, `verifier`, `physics-critic`,
-  `drafter`, each with deny-`*`-then-allow permissions, `steps` cap, per-role model.
+- `agents/*.md` — `architect`, `researcher`, `implementer`, `verifier`,
+  `physics-critic`, `drafter`, each with deny-`*`-then-allow permissions, `steps`
+  cap, per-role model.
+
+## Method (why it works)
+
+Hygiene (logs, caching, permissions) is necessary but not sufficient. What makes
+autonomous work land is the *task interface*: a **contract** and a
+**machine-checkable oracle**. The `research-loop` skill encodes this — **spec →
+oracle → independent implement → verify against the oracle → select**:
+
+- `architect` writes `specs/<task>.md`: goal, exact interfaces, a **style anchor**
+  (`follow <file>`), constraints, definition of done, and the **oracle**.
+- The oracle is ground truth and the solver must not be able to fake it — prefer
+  something the solver did not write (the existing implementation, the real tool).
+- `implementer` works from the spec, not the solution.
+- `verifier` is read-only and runs the **oracle**, not the implementer's tests;
+  it ends `VERDICT: PASS/FAIL`. Independent attempts (best-of-N) are kept only if
+  they pass.
 - `skills/*/SKILL.md` — `research-loop`, `srw-*`, `validation`, `paper-drafting`,
   `literature`.
 

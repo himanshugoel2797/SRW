@@ -24,6 +24,7 @@ const HERE = import.meta.dir
 const BOOTSTRAP_SKILLS = new Set(["research-config"])
 
 const ALLOW: Record<string, string[]> = {
+  architect: ["read", "glob", "grep", "edit", "shell", "run", "log", "skill", "execute"],
   researcher: ["read", "glob", "grep", "webfetch", "websearch", "skill", "execute"],
   "physics-critic": ["read", "glob", "grep", "webfetch", "websearch", "skill", "execute"],
   implementer: ["read", "glob", "grep", "edit", "shell", "run", "run_tests", "log", "record", "skill", "execute", "question"],

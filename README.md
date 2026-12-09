@@ -57,14 +57,19 @@ cp /path/to/srw-harness/research.toml ./research.toml
 
 ## Using it
 
-- **Ask the main agent to use a subagent**, e.g. *"use the `implementer`
-  subagent to …"*, or mention one. Subagents run as visible, nested child
-  sessions and report back.
-- **The loop**: tell the agent to pursue a goal to completion; the `research-loop`
-  skill tells it to alternate `implementer` and `verifier` and stop on
-  `VERDICT: PASS`.
-- **Skills load on demand** — the `srw-*` and research skills are context, not
-  commands.
+The harness produces **verifiable** results, not plausible ones. The method
+(`research-loop` skill) is: **spec + oracle first**, then independent
+implementation, then verification **against the oracle**, then select.
+
+- Ask the main agent to **use the `architect` subagent** to write the contract
+  (`specs/<task>.md`: goal, interfaces, style anchor, constraints, definition of
+  done, and the oracle). No oracle → build one first.
+- **`implementer`** works from the spec, following the named existing pattern.
+- **`verifier`** (read-only) runs the **oracle** — the machine-checkable ground
+  truth — not the implementer's tests — and ends with `VERDICT: PASS/FAIL`.
+- Run 2–3 independent attempts and keep the one that passes (best-of-N).
+
+Subagents run as visible, nested child sessions and report back.
 
 ## Subagents
 
@@ -72,9 +77,10 @@ Each has deny-`*`-then-allow permissions, a `steps` cap, and a per-role model.
 
 | Agent | Writes | Purpose |
 |---|---|---|
+| `architect` | specs | writes the contract (spec + oracle + decomposition) |
 | `researcher` | no | literature/web, cited summary |
-| `implementer` | yes | makes changes, runs builds/tests |
-| `verifier` | no | independent, read-only verification |
+| `implementer` | yes | implements the spec faithfully, proves it |
+| `verifier` | no | independent, read-only, verifies against the oracle |
 | `physics-critic` | no | adversarial falsification |
 | `drafter` | docs | internal LaTeX draft |
 

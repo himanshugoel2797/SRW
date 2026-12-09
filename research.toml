@@ -25,7 +25,7 @@ verifier = 40
 drafter = 30
 
 [paths]
-write_roots = ["src", "scripts", "runs", "docs", "tests", "notes", "plugin"]
+write_roots = ["src", "scripts", "runs", "docs", "tests", "notes", "specs", "plugin"]
 state_dir = ".srw-research"
 
 [env]
