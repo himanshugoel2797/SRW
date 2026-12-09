@@ -1,15 +1,16 @@
 // Research harness plugin — global but inert without a `research.toml` marker.
 //
-// When a marker is found, it registers tools, hooks, commands, restricted
-// subagents, and skills, all scoped to this project. Without the marker it
-// registers nothing, so ordinary OpenCode use is unaffected.
+// Skills and the `/init` command are always registered (so the marker can be
+// created, and the SRW guides are available). Tools, hooks, commands, and the
+// restricted subagents register only when a marker is found, so ordinary
+// OpenCode use is unaffected.
 
-import { existsSync, readFileSync, readdirSync } from "node:fs"
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 
 import { Plugin } from "@opencode/plugin"
 
-import { findMarker, loadConfig } from "./config"
+import { DEFAULT_RESEARCH_TOML, findMarker, loadConfig } from "./config"
 import { registerHooks } from "./hooks"
 import { registerCommands } from "./pursue"
 import { registerTools } from "./tools"
@@ -47,57 +48,82 @@ function parseFrontmatter(text: string): { data: Record<string, string>; body: s
   return { data, body: text.slice(end + 4).trim() }
 }
 
+async function registerSkills(ctx: any) {
+  const skillsDir = join(HERE, "skills")
+  if (!existsSync(skillsDir)) return
+  await ctx.skill.transform((editor: any) => {
+    for (const dir of readdirSync(skillsDir)) {
+      const skillFile = join(skillsDir, dir, "SKILL.md")
+      if (!existsSync(skillFile)) continue
+      const { data, body } = parseFrontmatter(readFileSync(skillFile, "utf8"))
+      editor.add({
+        id: dir,
+        name: data.name ?? dir,
+        description: data.description ?? "",
+        path: skillFile,
+        content: body,
+      })
+    }
+  })
+}
+
+async function registerAgents(ctx: any, cfg: any) {
+  const agentsDir = join(HERE, "agents")
+  if (!existsSync(agentsDir)) return
+  await ctx.agent.transform((editor: any) => {
+    for (const file of readdirSync(agentsDir)) {
+      if (!file.endsWith(".md")) continue
+      const id = file.replace(/\.md$/, "")
+      const { data, body } = parseFrontmatter(readFileSync(join(agentsDir, file), "utf8"))
+      editor.update(id, (agent: any) => {
+        agent.description = data.description ?? id
+        agent.mode = "subagent"
+        agent.system = body
+        agent.hidden = false
+        agent.steps = cfg.limits.subagentSteps[id] ?? 20
+        const model = cfg.models[id] || cfg.models.main || ""
+        if (model.includes("/")) {
+          const [providerID, ...rest] = model.split("/")
+          agent.model = { providerID, id: rest.join("/") }
+        }
+        agent.permissions = permissionsFor(id)
+      })
+    }
+  })
+}
+
+function registerInitCommand(ctx: any) {
+  ctx.command.transform((editor: any) => {
+    editor.add({
+      name: "init",
+      description: "Create research.toml here to activate the research harness.",
+      execute: async ({ sessionID }: any) => {
+        const path = join(ctx.location.directory, "research.toml")
+        if (!existsSync(path)) writeFileSync(path, DEFAULT_RESEARCH_TOML)
+        await ctx.session.synthetic({
+          sessionID,
+          text: `research.toml written at ${path}. The harness activates on reload; edit it to taste (see the research-config skill).`,
+        })
+      },
+    })
+  })
+}
+
 export default Plugin.define({
   id: "research-harness",
   async setup(ctx: any) {
+    // Always-on: guides + bootstrap command.
+    await registerSkills(ctx)
+    registerInitCommand(ctx)
+
+    // Gated: full harness only in research projects.
     const marker = findMarker(ctx.location.directory)
-    if (!marker) return // inert in non-research projects
+    if (!marker) return
     const cfg = loadConfig(marker)
 
     registerTools(ctx, cfg)
     registerHooks(ctx, cfg)
     registerCommands(ctx, cfg)
-
-    const agentsDir = join(HERE, "agents")
-    if (existsSync(agentsDir)) {
-      await ctx.agent.transform((editor: any) => {
-        for (const file of readdirSync(agentsDir)) {
-          if (!file.endsWith(".md")) continue
-          const id = file.replace(/\.md$/, "")
-          const { data, body } = parseFrontmatter(readFileSync(join(agentsDir, file), "utf8"))
-          editor.update(id, (agent: any) => {
-            agent.description = data.description ?? id
-            agent.mode = "subagent"
-            agent.system = body
-            agent.hidden = false
-            agent.steps = cfg.limits.subagentSteps[id] ?? 20
-            const model = cfg.models[id] || cfg.models.main || ""
-            if (model.includes("/")) {
-              const [providerID, ...rest] = model.split("/")
-              agent.model = { providerID, id: rest.join("/") }
-            }
-            agent.permissions = permissionsFor(id)
-          })
-        }
-      })
-    }
-
-    const skillsDir = join(HERE, "skills")
-    if (existsSync(skillsDir)) {
-      await ctx.skill.transform((editor: any) => {
-        for (const dir of readdirSync(skillsDir)) {
-          const skillFile = join(skillsDir, dir, "SKILL.md")
-          if (!existsSync(skillFile)) continue
-          const { data, body } = parseFrontmatter(readFileSync(skillFile, "utf8"))
-          editor.add({
-            id: dir,
-            name: data.name ?? dir,
-            description: data.description ?? "",
-            path: skillFile,
-            content: body,
-          })
-        }
-      })
-    }
+    await registerAgents(ctx, cfg)
   },
 })

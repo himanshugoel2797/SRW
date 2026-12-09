@@ -5,6 +5,39 @@ import { dirname, join, resolve } from "node:path"
 
 export const MARKER = "research.toml"
 
+export const DEFAULT_RESEARCH_TOML = `# Presence of this file marks a research project and configures the harness.
+# The plugin is global but stays inert in any directory without this marker.
+
+[models]
+# providerID/model per role. Empty inherits the session model.
+main = ""
+researcher = ""
+verifier = ""
+"physics-critic" = ""
+drafter = ""
+
+[limits]
+max_test_runs_per_task = 6
+run_gate_seconds = 600
+compound_shell = "ask"
+max_pursue_iters = 4
+pursue_budget_seconds = 3600
+
+[limits.subagent_steps]
+researcher = 12
+implementer = 40
+verifier = 40
+"physics-critic" = 12
+drafter = 30
+
+[paths]
+write_roots = ["src", "scripts", "runs", "docs", "tests", "notes"]
+state_dir = ".srw-research"
+
+[env]
+python = "python3"
+`
+
 export interface ResearchConfig {
   root: string
   models: Record<string, string>
