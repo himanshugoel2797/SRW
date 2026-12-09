@@ -1,8 +1,8 @@
 # SRW Research Harness
 
-> A **marker-gated OpenCode v2 plugin** that turns a project into a disciplined,
-> semi-automated research environment for synchrotron-radiation / physical-optics
-> modeling (SRW) and for developing SRW itself.
+> A **marker-gated OpenCode v2 plugin** that gives a project a disciplined set of
+> **subagents and skills** for synchrotron-radiation / physical-optics research
+> (SRW) and for developing SRW itself.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![OpenCode v2](https://img.shields.io/badge/opencode-v2-blue)
@@ -11,7 +11,8 @@
 ## Why
 
 LLM agents ignore discipline that is only written in a prompt. This harness puts
-the discipline **in the harness** instead:
+the discipline **in the harness** — the parts you cannot rely on the model to
+apply:
 
 - **Tests are throttled and cached** (content-addressed) — no wasteful re-runs.
 - **Logs are never lost** — full stdout/stderr to disk; the model sees a bounded tail.
@@ -24,12 +25,15 @@ the discipline **in the harness** instead:
 
 ## How it works
 
-The plugin is installed **globally** but is **inert** unless a `research.toml`
+The plugin is installed **globally** but **inert** unless a `research.toml`
 marker exists in the project. Outside a research project only the
-`research-config` skill and the `/init` command load (so you can create the
-marker); with the marker present, the plugin registers the tools, hooks,
-subagents, skills, and commands below, scoped to that project. The built-in
-`build` agent and ordinary OpenCode use are unaffected.
+`research-config` skill and the `/init` command load; with the marker present the
+subagents, skills, and enforcement tools/hooks register, scoped to that project.
+The built-in `build` agent and ordinary OpenCode use are unaffected.
+
+There are **no orchestration commands**. You drive with the main agent; it calls
+the subagents via the `subagent` tool, and skills load as context. The
+implement→verify loop is just the `research-loop` skill.
 
 ## Requirements
 
@@ -48,42 +52,23 @@ opencode plugin add /path/to/srw-harness/plugin
 cp /path/to/srw-harness/research.toml ./research.toml
 #   …or run  /init  from OpenCode
 
-# 3. edit research.toml (models, paths, limits) — see below
+# 3. edit research.toml (models, paths, limits)
 ```
 
-## Quick start
+## Using it
 
-```
-/pursue  create scripts/hello.py with hello() and a passing test; run the tests
-/study   survey the literature on coherent mode decomposition, then run a study
-/verify  check the current changes independently
-/lit     <topic>
-/draft   write an internal LaTeX draft from the results
-/init    create research.toml here
-/doctor  report harness health (config, python/srwpy, git, state, skills)
-/skills-status   report provenance / staleness of the SRW-derived skills
-```
+- **Ask the main agent to use a subagent**, e.g. *"use the `implementer`
+  subagent to …"*, or mention one. Subagents run as visible, nested child
+  sessions and report back.
+- **The loop**: tell the agent to pursue a goal to completion; the `research-loop`
+  skill tells it to alternate `implementer` and `verifier` and stop on
+  `VERDICT: PASS`.
+- **Skills load on demand** — the `srw-*` and research skills are context, not
+  commands.
 
-`/pursue` loops an `implementer` subagent → independent `verifier` until the goal
-is verified (or a budget is hit), checkpointing each iteration to git. It returns
-immediately and reports the result as a follow-up message, so a long loop cannot
-time out the command request. It also `git init`s the project if needed.
+## Subagents
 
-## What it adds
-
-**Tools** (plugin): `run` (argv + full log), `log` (grep/tail a captured log),
-`run_tests` (throttled + cached), `record` (provenance).
-
-**Hooks** (enforcement): compound `shell` → ask/deny; destructive ops → ask;
-subagent writes outside `paths.write_roots` → deny; `pipefail` injection; edit
-tools hidden from the verifier. A `permission.asked` auto-approver keeps
-non-interactive subagents unblocked (`limits.auto_approve`).
-
-`run`/`run_tests` are capped by `limits.run_gate_seconds` (override with
-`timeout_s`), so a hung command cannot hang the task.
-
-**Subagents** (each with deny-`*`-then-allow permissions, a `steps` cap, and a
-per-role model):
+Each has deny-`*`-then-allow permissions, a `steps` cap, and a per-role model.
 
 | Agent | Writes | Purpose |
 |---|---|---|
@@ -93,11 +78,24 @@ per-role model):
 | `physics-critic` | no | adversarial falsification |
 | `drafter` | docs | internal LaTeX draft |
 
-**Skills** (marker-gated; only `research-config` loads otherwise):
-`research-loop`, `validation`, `paper-drafting`, `literature`,
-`research-config`, `skill-maintenance`, and SRW guides `srw-api`, `srw-scripting`,
-`srw-conventions`, `srw-build`, `srw-propagation`, `srw-tuning`, `srw-analysis`,
-`run-diff`.
+## Skills
+
+`research-loop`, `validation`, `paper-drafting`, `literature`, `research-config`,
+`skill-maintenance`, and SRW guides `srw-api`, `srw-scripting`, `srw-conventions`,
+`srw-build`, `srw-propagation`, `srw-tuning`, `srw-analysis`, `run-diff`.
+(Only `research-config` loads outside a research project.)
+
+## Enforcement
+
+**Tools**: `run` (argv + full log), `log` (grep/tail a captured log), `run_tests`
+(throttled + cached), `record` (provenance).
+
+**Hooks**: compound `shell` → ask/deny; destructive ops → ask; subagent writes
+outside `paths.write_roots` → deny; `pipefail` injection; edit tools hidden from
+the verifier. A `permission.asked` auto-approver keeps non-interactive subagents
+unblocked (`limits.auto_approve`). `run`/`run_tests` are capped by
+`limits.run_gate_seconds` (override with `timeout_s`), so a hung command cannot
+hang the task.
 
 ## Configuration (`research.toml`)
 
@@ -111,8 +109,10 @@ max_test_runs_per_task = 6
 run_gate_seconds = 600     # default run/run_tests timeout; a hung command is killed
 compound_shell = "ask"     # allow | ask | deny
 auto_approve = true        # auto-approve asks in non-interactive subagents
-max_pursue_iters = 4
-pursue_budget_seconds = 3600
+
+[limits.subagent_steps]    # per-subagent step cap
+implementer = 40
+verifier = 40
 
 [paths]
 write_roots = ["src", "scripts", "runs", "docs", "tests", "notes"]
@@ -136,8 +136,7 @@ is unconstrained.
 ## SRW skills & maintenance
 
 The `srw-*` skills are **generated from the SRW source at a pinned ref** (see
-`plugin/skills/_sources.json`), with `file:line` citations. `/skills-status`
-reports the recorded ref vs. the installed `srwpy`, and `skill-maintenance`
+`plugin/skills/_sources.json`), with `file:line` citations; `skill-maintenance`
 documents how to re-derive them. `srw-analysis` and `run-diff` are adapted from
 the MIT-licensed [diffman](https://github.com/himanshugoel2797/diffman).
 
@@ -145,15 +144,13 @@ the MIT-licensed [diffman](https://github.com/himanshugoel2797/diffman).
 
 ```
 plugin/
-  index.ts        gated setup; registers tools/hooks/commands/agents/skills
+  index.ts        gated setup; registers subagents + skills + tools/hooks
   config.ts       marker discovery + research.toml parsing
   exec.ts         argv exec with full-log capture; git/tree-hash helpers
   paths.ts        write-scope predicate (write_roots enforcement)
   tools.ts        run, log, run_tests (cached), record
   hooks.ts        permission/tool/shell hooks (the enforcement)
   permissions.ts  auto-approver for non-interactive sessions
-  pursue.ts       /pursue loop and helper commands
-  maintenance.ts  /skills-status and /doctor
   *.test.ts       bun tests for config parsing and the write-scope predicate
   agents/*.md     restricted subagents
   skills/*/SKILL.md

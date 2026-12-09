@@ -5,14 +5,13 @@ description: How and when to re-derive the SRW-derived skills (srw-api, srw-scri
 
 The SRW-derived skills are **generated from the SRW source at a pinned ref**, not
 written from memory. When SRW changes, re-derive them. Provenance lives in
-`plugin/skills/_sources.json`; check it with `/skills-status`.
+`plugin/skills/_sources.json`.
 
 ## When to update
 
 - `srwpy` version changes (or the SRW repo moves past the recorded commit/tag).
 - An SRW API/convention change affects guidance (new element, renamed helper,
   build-system change).
-- `/skills-status` warns of drift.
 
 ## Procedure
 

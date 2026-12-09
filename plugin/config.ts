@@ -21,8 +21,6 @@ max_test_runs_per_task = 6
 run_gate_seconds = 600
 compound_shell = "ask"
 auto_approve = true
-max_pursue_iters = 4
-pursue_budget_seconds = 3600
 
 [limits.subagent_steps]
 researcher = 12
@@ -47,8 +45,6 @@ export interface ResearchConfig {
     runGateSeconds: number
     compoundShell: "allow" | "ask" | "deny"
     autoApprove: boolean
-    maxPursueIters: number
-    pursueBudgetSeconds: number
     subagentSteps: Record<string, number>
   }
   paths: { writeRoots: string[]; stateDir: string }
@@ -189,8 +185,6 @@ export function loadConfig(markerPath: string): ResearchConfig {
       runGateSeconds: Number(limits.run_gate_seconds ?? 600),
       compoundShell: compound === "allow" || compound === "deny" ? compound : "ask",
       autoApprove: limits.auto_approve !== false,
-      maxPursueIters: Number(limits.max_pursue_iters ?? 4),
-      pursueBudgetSeconds: Number(limits.pursue_budget_seconds ?? 3600),
       subagentSteps: { ...DEFAULT_STEPS, ...(limits.subagent_steps ?? {}) },
     },
     paths: {

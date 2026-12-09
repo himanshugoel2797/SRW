@@ -5,15 +5,18 @@ description: How to run a research task end-to-end with the harness subagents an
 
 ## Loop
 
+Drive this in the main session, delegating to subagents (they run as visible,
+nested child sessions and report back):
+
 1. **Scout** — `researcher` for prior art and method connections; `physics-critic`
    to falsify the plan.
 2. **Implement** — `implementer` makes the smallest change and proves it.
-3. **Verify** — `verifier` independently checks (read-only; cannot tamper).
-4. **Draft** — `drafter` writes an internal paper with claims linked to evidence.
+3. **Verify** — `verifier` independently checks (read-only; cannot tamper). It
+   ends with `VERDICT: PASS` or `VERDICT: FAIL`.
+4. On FAIL, feed the findings into the next `implementer` round; repeat until PASS.
+5. **Draft** — `drafter` writes an internal paper with claims linked to evidence.
 
-Use `/pursue <goal>` to run implement→verify on a loop until verified (it runs
-in the background and reports the result as a follow-up message), and `/verify`,
-`/study`, `/draft`, `/lit` for individual stages.
+Checkpoint to git after each round.
 
 ## Discipline the harness enforces
 

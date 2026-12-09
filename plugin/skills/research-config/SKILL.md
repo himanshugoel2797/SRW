@@ -31,10 +31,9 @@ drafter = ""
 
 [limits]
 max_test_runs_per_task = 6     # hard cap on run_tests per session
-run_gate_seconds = 600         # long runs ask first
+run_gate_seconds = 600         # default run/run_tests timeout (kills a hung command)
 compound_shell = "ask"         # allow | ask | deny  (a && b, a | b)
-max_pursue_iters = 4
-pursue_budget_seconds = 3600
+auto_approve = true            # auto-approve asks in non-interactive subagents
 
 [limits.subagent_steps]
 researcher = 12

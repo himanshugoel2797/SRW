@@ -1,8 +1,8 @@
 # Architecture
 
-A marker-gated OpenCode v2 plugin that turns a project into a disciplined
-semi-automated research environment for SRW / physical optics. This document is
-the design of record.
+A marker-gated OpenCode v2 plugin that gives a project a disciplined set of
+subagents and skills for SRW / physical-optics research. This document is the
+design of record.
 
 ## Principles
 
@@ -14,13 +14,15 @@ the design of record.
    verifier cannot edit.
 4. **Everything is reproducible**: code hash, params, seeds, raw logs, outputs.
 5. **Global but inert**: activate only where `research.toml` exists.
+6. **No hidden orchestration.** The product is subagents + skills; the loop runs
+   in the main session with native (visible, nested) child sessions.
 
 ## Activation
 
 `setup(ctx)` walks up from `ctx.location.directory` for `research.toml`. Absent →
-register nothing. Present → register tools, hooks, commands, restricted subagents,
-and skills, all scoped to that project. No global permissions/policies are needed;
-scoping rides on per-agent `permissions`.
+register only `research-config` + `/init`. Present → register tools, hooks,
+restricted subagents, and skills, all scoped to that project. No global
+permissions/policies are needed; scoping rides on per-agent `permissions`.
 
 ## Components
 
@@ -35,12 +37,10 @@ scoping rides on per-agent `permissions`.
 - `hooks.ts` — `permission.evaluate` (deny/ask: compound shell, destructive ops,
   subagent writes outside write roots), `shell.create.before` (pipefail),
   `session.context` (hide edit tools from verifier).
-- `pursue.ts` — `/pursue` (implement→verify loop), `/verify`, `/study`, `/draft`,
-  `/lit`.
 - `agents/*.md` — `researcher`, `implementer`, `verifier`, `physics-critic`,
   `drafter`, each with deny-`*`-then-allow permissions, `steps` cap, per-role model.
-- `skills/*/SKILL.md` — `research-loop`, `srw-build`, `validation`,
-  `paper-drafting`, `literature`.
+- `skills/*/SKILL.md` — `research-loop`, `srw-*`, `validation`, `paper-drafting`,
+  `literature`.
 
 ## Enforcement details
 
@@ -59,9 +59,7 @@ scoping rides on per-agent `permissions`.
   change/failure; hard per-session cap; `force` bypass.
 - **Destructive/long ops**: `permission.evaluate` sets `ask`.
 - **Verifier integrity**: no edit permission, and edit tools are removed from its
-  context; a `Stop`-like gate is realised by `/pursue` requiring `VERDICT: PASS`.
-  `/pursue` returns immediately and delivers its result asynchronously, so a
-  multi-minute loop cannot time out the command request.
+  context; the `research-loop` skill has the main agent stop on `VERDICT: PASS`.
 
 ## Restriction mechanisms
 
@@ -77,6 +75,6 @@ it plus a `bun build` transpile check and the skill/agent/manifest validator
 
 ## Roadmap
 
-- **Now**: tools, hooks, subagents, commands, skills (this slice).
-- **Next**: worktree isolation for parallel writers; `/pursue` cost accounting;
-  golden/reference-data tooling; SRW validation validators.
+- **Now**: subagents, skills, tools, hooks (this slice).
+- **Next**: worktree isolation for parallel writers; golden/reference-data
+  tooling; SRW validation validators.

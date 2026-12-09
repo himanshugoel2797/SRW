@@ -16,8 +16,6 @@ run_gate_seconds = 600
 compound_shell = "ask"
 # auto-approve asks in non-interactive subagent sessions (keeps runs moving)
 auto_approve = true
-max_pursue_iters = 4
-pursue_budget_seconds = 3600
 
 [limits.subagent_steps]
 researcher = 12

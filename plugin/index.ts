@@ -1,10 +1,10 @@
 // Research harness plugin — global but inert without a `research.toml` marker.
 //
-// Outside a research project only the bootstrap surface loads: the
-// `research-config` skill (so the marker can be created) and the `/init`
-// command. With a marker present, the tools, hooks, commands, restricted
-// subagents, and all skills register, scoped to that project. Ordinary OpenCode
-// use is unaffected.
+// The product is the agents + skills. Outside a research project only the
+// `research-config` skill and `/init` load (so the marker can be created); with a
+// marker present the subagents, skills, and the enforcement tools/hooks register,
+// scoped to that project. No orchestration commands — the loop lives in the
+// `research-loop` skill and runs in the main session.
 
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
@@ -14,9 +14,7 @@ import { Plugin } from "@opencode/plugin"
 import { DEFAULT_RESEARCH_TOML, findMarker, loadConfig } from "./config"
 import { ensureGitIdentity } from "./exec"
 import { registerHooks } from "./hooks"
-import { registerDoctorCommand, registerStatusCommand } from "./maintenance"
 import { registerAutoApprover } from "./permissions"
-import { registerCommands } from "./pursue"
 import { registerTools } from "./tools"
 
 const HERE = import.meta.dir
@@ -128,15 +126,11 @@ export default Plugin.define({
     registerInitCommand(ctx)
     if (!marker) return
 
-    // Research project: the full harness.
-    registerStatusCommand(ctx, HERE)
+    // Research project: subagents + skills + enforcement.
     const cfg = loadConfig(marker)
     ensureGitIdentity(cfg.root)
-    registerDoctorCommand(ctx, cfg, HERE)
-
     registerTools(ctx, cfg)
     registerHooks(ctx, cfg)
-    registerCommands(ctx, cfg)
     registerAutoApprover(ctx, cfg)
     await registerAgents(ctx, cfg)
   },
