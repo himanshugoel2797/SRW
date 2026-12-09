@@ -20,6 +20,10 @@ import { registerTools } from "./tools"
 
 const HERE = import.meta.dir
 
+// Only these skills load outside a research project (so `/init` and the config
+// guide are available to create the marker). Everything else is marker-gated.
+const BOOTSTRAP_SKILLS = new Set(["research-config"])
+
 const ALLOW: Record<string, string[]> = {
   researcher: ["read", "glob", "grep", "webfetch", "websearch", "skill", "execute"],
   "physics-critic": ["read", "glob", "grep", "webfetch", "websearch", "skill", "execute"],
@@ -51,11 +55,12 @@ function parseFrontmatter(text: string): { data: Record<string, string>; body: s
   return { data, body: text.slice(end + 4).trim() }
 }
 
-async function registerSkills(ctx: any) {
+async function registerSkills(ctx: any, bootstrapOnly = false) {
   const skillsDir = join(HERE, "skills")
   if (!existsSync(skillsDir)) return
   await ctx.skill.transform((editor: any) => {
     for (const dir of readdirSync(skillsDir)) {
+      if (bootstrapOnly && !BOOTSTRAP_SKILLS.has(dir)) continue
       const skillFile = join(skillsDir, dir, "SKILL.md")
       if (!existsSync(skillFile)) continue
       const { data, body } = parseFrontmatter(readFileSync(skillFile, "utf8"))
@@ -115,14 +120,15 @@ function registerInitCommand(ctx: any) {
 export default Plugin.define({
   id: "research-harness",
   async setup(ctx: any) {
-    // Always-on: guides + bootstrap command.
-    await registerSkills(ctx)
-    registerInitCommand(ctx)
-    registerStatusCommand(ctx, HERE)
-
-    // Gated: full harness only in research projects.
     const marker = findMarker(ctx.location.directory)
+
+    // Bootstrap: minimal, so a non-research project is barely affected.
+    await registerSkills(ctx, !marker)
+    registerInitCommand(ctx)
     if (!marker) return
+
+    // Research project: the full harness.
+    registerStatusCommand(ctx, HERE)
     const cfg = loadConfig(marker)
     ensureGitIdentity(cfg.root)
 

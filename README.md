@@ -24,9 +24,11 @@ the discipline **in the harness** instead:
 ## How it works
 
 The plugin is installed **globally** but is **inert** unless a `research.toml`
-marker exists in the project. Where it does, it registers tools, hooks,
-subagents, skills, and commands scoped to that project. The built-in `build`
-agent and ordinary OpenCode use are unaffected.
+marker exists in the project. Outside a research project only the
+`research-config` skill and the `/init` command load (so you can create the
+marker); with the marker present, the plugin registers the tools, hooks,
+subagents, skills, and commands below, scoped to that project. The built-in
+`build` agent and ordinary OpenCode use are unaffected.
 
 ## Requirements
 
@@ -84,9 +86,11 @@ per-role model):
 | `physics-critic` | no | adversarial falsification |
 | `drafter` | docs | internal LaTeX draft |
 
-**Skills**: `research-loop`, `validation`, `paper-drafting`, `literature`,
+**Skills** (marker-gated; only `research-config` loads otherwise):
+`research-loop`, `validation`, `paper-drafting`, `literature`,
 `research-config`, `skill-maintenance`, and SRW guides `srw-api`, `srw-scripting`,
-`srw-conventions`, `srw-build`, `srw-analysis`, `run-diff`.
+`srw-conventions`, `srw-build`, `srw-propagation`, `srw-tuning`, `srw-analysis`,
+`run-diff`.
 
 ## Configuration (`research.toml`)
 
