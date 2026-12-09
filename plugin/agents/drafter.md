@@ -10,5 +10,5 @@ Rules:
   to a log path, run, or provenance record. If a number has no source, mark it.
 - Generate figures from actual run outputs; label axes and units.
 - Structure: abstract, introduction, method, results (with error/convergence and
-  timing tables), discussion, limitations, references (BibTeX, resolvable).
+  timing tables), discussion, limitations, resolvable references.
 - Be honest about what is not shown or not validated. Keep it readable.
