@@ -1,57 +1,70 @@
 ---
 name: Research Loop
-description: The method — spec + oracle first, independent implementation, verify against the oracle, select. How to produce verifiable results instead of plausible ones.
+description: The method — ground the problem in a fixture and a trusted reference, implement independently, verify against real numbers, select. How to tell whether something is correct.
 ---
 
-The harness produces **verifiable** results. The model is not the point; the
-**contract** and the **oracle** are. Run this loop for every task.
+Results are **verifiable** or they are worthless. The model is not the point; the
+**fixture**, the **trusted reference**, and the **oracle** are. Run this loop for
+every task.
 
-**Start by delegating to the `architect` subagent** to write the spec — do not
-implement first. Then `implementer`, then `verifier`.
+**Start by delegating to the `architect`** to write the spec — do not implement
+first. Then `implementer`, `oracle`, `verifier`.
+
+## 0. Pin the scope — ask, don't assume
+
+Open-ended tasks ("improve X") are under-specified. Ask the user 2–4 concrete
+questions (`question` tool) before speccing: what kind of improvement (memory /
+speed / accuracy / robustness)? what must not change? what is the success
+criterion and on what fixture? If you cannot ask, state the assumption. Do not
+silently invent scope.
 
 ## 1. Spec first (the contract)
 
-Before any code, write a contract to `specs/<task>.md` — delegate to the
-`architect` subagent. It must contain:
+`specs/<task>.md`, via the `architect`, must contain:
 
-- **Goal** — one sentence, the outcome.
-- **Contract** — exact interfaces/signatures, files to touch, and a **style
-  anchor**: "follow the pattern in `<existing file>`". Faithfulness is part of
-  the contract, not a nicety.
-- **Constraints** — what must not change (interfaces, behavior, deps).
-- **Definition of done** — the exact command whose exit status decides success.
-- **Oracle** — the machine-checkable ground truth that decides it.
+- **Goal**, **Contract** (exact interfaces, files, a **style anchor**: "follow
+  `<existing file>`"), **Constraints**, **Definition of done**.
+- **Fixture** — the concrete inputs correctness is judged on (real settings, mesh,
+  seeds). A function name is not a fixture.
+- **Reference** — the trusted ground truth (existing implementation / analytic
+  limit / measurement); it must not be written by the solver.
+- **Properties** — claims to check numerically beyond matching the reference.
+- **Tolerances**.
 
-## 2. The oracle is ground truth
+## 2. How to tell if something is correct
 
-If there is no oracle, build one **before** implementing — you cannot verify
-against nothing. Prefer an oracle the solver did **not** write: the existing
-implementation, the real tool (e.g. SRW's own `srwl_wfr_cmd`), a compiler, a
-reference output. If you must write tests, write them from the spec first and
-treat them as **held-out**. The solver must not be able to fake the oracle.
+Correctness is **not** resemblance. It is: run the **trusted reference** and the
+candidate on the **identical fixture** and compare the right quantities within a
+stated tolerance. Then check the properties that are not "matches the reference"
+(memory, error-bar coverage, bias/variance) on the same fixture. Make every check
+**discriminating** — it must fail on a plausible wrong solution. If there is no
+trusted reference, build one before implementing.
 
 ## 3. Implement — independently, from the spec
 
 Delegate to `implementer` with the **spec, not the solution**. It follows the
-style anchor and does not invent interfaces. If the task is hard or the first
-attempt misses the oracle, run 2–3 **independent** attempts (fresh sessions) and
-keep the one that passes — best-of-N. Decompose: one sub-goal per attempt.
+style anchor and does not invent interfaces. Hard task or first attempt misses →
+2–3 **independent** attempts; keep the one that passes (best-of-N).
 
-## 4. Verify — independent, against the oracle
+## 4. Oracle — grounded numbers
 
-Delegate to `verifier` (read-only; cannot edit). It derives its own checks from
-the spec, runs the **oracle** (not the implementer's tests), tries to falsify
-(null-world, edge cases, tamper check), and ends with `VERDICT: PASS` or
-`VERDICT: FAIL` plus the oracle command and result. Only PASS is done.
+Delegate to `oracle` (independent; writes only verification scripts). It builds
+the fixture + reference + comparison + property checks and reports
+`ORACLE: PASS/FAIL` with commands and numbers.
 
-## 5. Select
+## 5. Verify — independent judgement
 
-Keep the attempt that passes the oracle and matches the contract; discard the
-rest. Report: the oracle command, its result, and what changed.
+Delegate to `verifier` (read-only). It judges whether the oracle is *sound*
+(grounded, discriminating), null-world and tamper checks, re-runs, and ends
+`VERDICT: PASS/FAIL`. Only PASS is done.
+
+## 6. Select
+
+Keep the attempt that passes; report the commands and the numbers.
 
 ## Discipline the harness enforces
 
-- `run` is argv-only; `run_tests` is cached and throttled; full logs are kept;
-  provenance is appended.
-- The verifier cannot edit; the implementer is confined to `paths.write_roots`.
+- `run` is argv-only; `run_tests` is cached; full logs are kept; provenance is
+  appended.
+- The verifier cannot edit; subagents are confined to `paths.write_roots`.
 - State (spec + status) lives in files, not in one context window.

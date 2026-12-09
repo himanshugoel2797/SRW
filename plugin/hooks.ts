@@ -6,6 +6,7 @@ import { isWithinWriteRoots, writeScopeHint } from "./paths"
 export const RESEARCH_AGENTS = new Set([
   "research",
   "architect",
+  "oracle",
   "researcher",
   "implementer",
   "verifier",

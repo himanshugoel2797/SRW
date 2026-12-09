@@ -51,9 +51,10 @@ Then select the **Research** agent (like `build`/`plan`). That's it.
 
 ## How to use it
 
-Switch to the **`research` agent**, then describe the task. It runs the method and
-delegates: **spec + oracle first → independent implement → verify against the
-oracle → keep what passes.**
+Switch to the **`research` agent**, then describe the task. For an open-ended task
+("improve X") it will **ask a few scope questions first** — answer them; it won't
+guess. Then it runs the method and delegates: **spec + fixture + trusted reference
+→ independent implement → oracle (grounded numbers) → verify → keep what passes.**
 
 Subagents run as **visible child sessions** and report back. The `verifier` is
 read-only and ends with `VERDICT: PASS/FAIL`; only PASS is done.
@@ -124,10 +125,11 @@ deny-`*`-then-allow permissions, a `steps` cap, and a per-role model):
 
 | Agent | Writes | Purpose |
 |---|---|---|
-| `architect` | specs | writes the contract (spec + oracle + decomposition) |
+| `architect` | specs | writes the contract (spec + fixture + reference + tolerances) |
+| `oracle` | tests | builds the grounded verification (fixture → reference → comparison + properties) |
 | `researcher` | no | literature/web, cited summary |
 | `implementer` | yes | implements the spec faithfully, proves it |
-| `verifier` | no | independent, read-only, verifies against the oracle |
+| `verifier` | no | independent, read-only; judges the oracle and the solution |
 | `physics-critic` | no | adversarial falsification |
 | `drafter` | docs | internal LaTeX draft |
 
