@@ -13,21 +13,22 @@ design of record.
 3. **No claim without an executed artifact**; the evaluator is frozen and the
    verifier cannot edit.
 4. **Everything is reproducible**: code hash, params, seeds, raw logs, outputs.
-5. **Global but inert**: activate only where `research.toml` exists.
+5. **Global mode, not a hijack**: a `research` primary agent you select like
+   `build`/`plan`. No marker file, no restart; `build`/`plan` are untouched.
 6. **No hidden orchestration.** The product is subagents + skills; the loop runs
    in the main session with native (visible, nested) child sessions.
 
 ## Activation
 
-`setup(ctx)` walks up from `ctx.location.directory` for `research.toml`. Absent →
-register only `research-config` + `/init`. Present → register tools, hooks,
-restricted subagents, and skills, all scoped to that project. No global
-permissions/policies are needed; scoping rides on per-agent `permissions`.
+`setup(ctx)` registers a `research` primary agent, restricted subagents, skills,
+and enforcement tools/hooks globally. You select `research` for a session. Config
+is built-in defaults (+ optional plugin `options`); the Python interpreter is
+auto-detected. No marker, no commands.
 
 ## Components
 
-- `index.ts` — gated setup; agent/skill registration from shipped Markdown.
-- `config.ts` — marker discovery; minimal TOML parse of `research.toml`.
+- `index.ts` — global setup; agent/skill registration from shipped Markdown.
+- `config.ts` — defaults (+ plugin `options`); interpreter auto-detect.
 - `exec.ts` — argv exec via `Bun.spawn`; writes the complete stdout+stderr to
   `state_dir/logs/<id>.log`; returns exit code + head/tail + log_path. Also
   `git`/`treeHash` helpers.

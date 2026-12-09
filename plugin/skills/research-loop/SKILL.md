@@ -6,6 +6,9 @@ description: The method — spec + oracle first, independent implementation, ver
 The harness produces **verifiable** results. The model is not the point; the
 **contract** and the **oracle** are. Run this loop for every task.
 
+**Start by delegating to the `architect` subagent** to write the spec — do not
+implement first. Then `implementer`, then `verifier`.
+
 ## 1. Spec first (the contract)
 
 Before any code, write a contract to `specs/<task>.md` — delegate to the

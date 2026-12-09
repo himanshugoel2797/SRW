@@ -25,42 +25,35 @@ apply:
 
 ## How it works
 
-The plugin is installed **globally** but **inert** unless a `research.toml`
-marker exists in the project. Outside a research project only the
-`research-config` skill and the `/init` command load; with the marker present the
-subagents, skills, and enforcement tools/hooks register, scoped to that project.
-The built-in `build` agent and ordinary OpenCode use are unaffected.
+The plugin is **global** and always available — no marker file, no restart. It
+adds a **`research` primary agent** you select like `build`/`plan` (in the TUI, or
+`--agent research`), plus restricted subagents, skills, and enforcement
+tools/hooks. `build`/`plan` and ordinary OpenCode use are unaffected.
 
-There are **no orchestration commands**. You drive with the main agent; it calls
-the subagents via the `subagent` tool, and skills load as context. The
-implement→verify loop is just the `research-loop` skill.
+There are **no commands**. You switch to the `research` agent and describe the
+task; it runs the method (spec + oracle → implement → verify) and delegates to
+subagents.
 
 ## Requirements
 
 - **OpenCode v2** (v2.3+). Not compatible with V1.
-- For SRW work: a Python 3.12 environment with `srwpy` and `pytest`, pointed at
-  by `env.python` in `research.toml`.
+- For SRW work: a Python environment with `srwpy` and `pytest`. A project-local
+  `.env/bin/python` (or `.venv/bin/python`) is auto-detected; otherwise `python3`.
 
 ## Install
 
 ```sh
-# 1. make the plugin available to OpenCode (globally)
 opencode plugin add /path/to/srw-harness/plugin
 #   …or add "/path/to/srw-harness/plugin" to `plugins` in ~/.config/opencode/opencode.jsonc
-
-# 2. in each research project, drop the marker
-cp /path/to/srw-harness/research.toml ./research.toml
-#   …or run  /init  from OpenCode
-
-# 3. edit research.toml (models, paths, limits)
 ```
+
+Then select the **Research** agent (like `build`/`plan`). That's it.
 
 ## How to use it
 
-You talk to the **main agent**. It runs the method (`research-loop` skill) and
-delegates the work to subagents. There are no commands to memorize — the only one
-is `/init` — you describe the task, and the method is: **spec + oracle first →
-independent implement → verify against the oracle → keep what passes.**
+Switch to the **`research` agent**, then describe the task. It runs the method and
+delegates: **spec + oracle first → independent implement → verify against the
+oracle → keep what passes.**
 
 Subagents run as **visible child sessions** and report back. The `verifier` is
 read-only and ends with `VERDICT: PASS/FAIL`; only PASS is done.
@@ -113,9 +106,12 @@ oracle; independent attempts are kept only if the oracle accepts them.
 - If a result isn't faithful, the fix is the **spec** (style anchor, constraints),
   not a sternly-worded reminder.
 
-## Subagents
+## Agents
 
-Each has deny-`*`-then-allow permissions, a `steps` cap, and a per-role model.
+**Primary**: `research` — the mode you select; it orchestrates the method.
+
+**Subagents** (launched by `research` via the `subagent` tool; each has
+deny-`*`-then-allow permissions, a `steps` cap, and a per-role model):
 
 | Agent | Writes | Purpose |
 |---|---|---|
@@ -131,7 +127,7 @@ Each has deny-`*`-then-allow permissions, a `steps` cap, and a per-role model.
 `research-loop`, `validation`, `paper-drafting`, `literature`, `research-config`,
 `skill-maintenance`, and SRW guides `srw-api`, `srw-scripting`, `srw-conventions`,
 `srw-build`, `srw-propagation`, `srw-tuning`, `srw-analysis`, `run-diff`.
-(Only `research-config` loads outside a research project.)
+Skills are advertised globally and load on demand.
 
 ## Enforcement
 
@@ -145,29 +141,27 @@ unblocked (`limits.auto_approve`). `run`/`run_tests` are capped by
 `limits.run_gate_seconds` (override with `timeout_s`), so a hung command cannot
 hang the task.
 
-## Configuration (`research.toml`)
+## Configuration
 
-```toml
-[models]                # providerID/model per role; "" inherits the session model
-main = ""
-verifier = ""           # a strong model here is worth it
+No config file. Defaults are built in; override globally via plugin `options` in
+`~/.config/opencode/opencode.jsonc`:
 
-[limits]
-max_test_runs_per_task = 6
-run_gate_seconds = 600     # default run/run_tests timeout; a hung command is killed
-compound_shell = "ask"     # allow | ask | deny
-auto_approve = true        # auto-approve asks in non-interactive subagents
-
-[limits.subagent_steps]    # per-subagent step cap
-implementer = 40
-verifier = 40
-
-[paths]
-write_roots = ["src", "scripts", "runs", "docs", "tests", "notes"]
-state_dir = ".srw-research"   # logs, cache, provenance
-
-[env]
-python = ".env/bin/python"
+```jsonc
+{
+  "plugins": [
+    { "package": "/path/to/srw-harness/plugin",
+      "options": {
+        "python": ".env/bin/python",          // else auto-detected, else python3
+        "models": { "verifier": "provider/strong-model" },
+        "write_roots": ["src", "scripts", "runs", "docs", "tests", "notes", "specs"],
+        "state_dir": ".srw-research",
+        "max_test_runs_per_task": 6,
+        "run_gate_seconds": 600,
+        "compound_shell": "ask",
+        "auto_approve": true
+      } }
+  ]
+}
 ```
 
 ## Provenance & logs
@@ -192,17 +186,17 @@ the MIT-licensed [diffman](https://github.com/himanshugoel2797/diffman).
 
 ```
 plugin/
-  index.ts        gated setup; registers subagents + skills + tools/hooks
-  config.ts       marker discovery + research.toml parsing
+  index.ts        global setup; registers the `research` agent + subagents + skills + tools/hooks
+  config.ts       defaults (+ plugin options); interpreter auto-detect
   exec.ts         argv exec with full-log capture; git/tree-hash helpers
   paths.ts        write-scope predicate (write_roots enforcement)
   tools.ts        run, log, run_tests (cached), record
   hooks.ts        permission/tool/shell hooks (the enforcement)
   permissions.ts  auto-approver for non-interactive sessions
   *.test.ts       bun tests for config parsing and the write-scope predicate
+  agents/research.md  the `research` primary agent (the method)
   agents/*.md     restricted subagents
   skills/*/SKILL.md
-research.toml     marker + config
 docs/design-notes.md   background research behind the design
 scripts/ci/validate.py CI validator
 ```

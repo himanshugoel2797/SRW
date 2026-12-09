@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import json
 import sys
-import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -47,11 +46,6 @@ if manifest.is_file():
 for agent in sorted((ROOT / "plugin" / "agents").glob("*.md")):
     if not frontmatter(agent.read_text()).get("description"):
         errors.append(f"agent {agent.name}: missing frontmatter description")
-
-try:
-    tomllib.loads((ROOT / "research.toml").read_text())
-except Exception as exc:  # noqa: BLE001
-    errors.append(f"research.toml: {exc}")
 
 for ts in sorted((ROOT / "plugin").glob("*.ts")):
     if not ts.read_text().strip():

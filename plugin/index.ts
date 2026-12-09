@@ -1,17 +1,15 @@
-// Research harness plugin — global but inert without a `research.toml` marker.
+// Research harness plugin — global, no marker file.
 //
-// The product is the agents + skills. Outside a research project only the
-// `research-config` skill and `/init` load (so the marker can be created); with a
-// marker present the subagents, skills, and the enforcement tools/hooks register,
-// scoped to that project. No orchestration commands — the loop lives in the
-// `research-loop` skill and runs in the main session.
+// Adds a `research` primary agent (select it like `build`/`plan`), a set of
+// restricted subagents, skills, and enforcement tools/hooks. Ordinary OpenCode
+// use is unaffected: `build`/`plan` and their defaults are untouched.
 
-import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs"
+import { existsSync, readFileSync, readdirSync } from "node:fs"
 import { join } from "node:path"
 
 import { Plugin } from "@opencode/plugin"
 
-import { DEFAULT_RESEARCH_TOML, findMarker, loadConfig } from "./config"
+import { loadConfig } from "./config"
 import { ensureGitIdentity } from "./exec"
 import { registerHooks } from "./hooks"
 import { registerAutoApprover } from "./permissions"
@@ -19,11 +17,15 @@ import { registerTools } from "./tools"
 
 const HERE = import.meta.dir
 
-// Only these skills load outside a research project (so `/init` and the config
-// guide are available to create the marker). Everything else is marker-gated.
-const BOOTSTRAP_SKILLS = new Set(["research-config"])
+// Skills advertised to the model (loaded on demand). The method also lives in
+// the `research` agent's system prompt, so it works even without a skill load.
+const AUTOINVOKE_SKILLS = new Set(["research-loop", "validation"])
 
 const ALLOW: Record<string, string[]> = {
+  research: [
+    "read", "glob", "grep", "edit", "shell", "run", "run_tests", "log", "record",
+    "skill", "execute", "question", "subagent", "webfetch", "websearch",
+  ],
   architect: ["read", "glob", "grep", "edit", "shell", "run", "log", "skill", "execute"],
   researcher: ["read", "glob", "grep", "webfetch", "websearch", "skill", "execute"],
   "physics-critic": ["read", "glob", "grep", "webfetch", "websearch", "skill", "execute"],
@@ -55,12 +57,11 @@ function parseFrontmatter(text: string): { data: Record<string, string>; body: s
   return { data, body: text.slice(end + 4).trim() }
 }
 
-async function registerSkills(ctx: any, bootstrapOnly = false) {
+async function registerSkills(ctx: any) {
   const skillsDir = join(HERE, "skills")
   if (!existsSync(skillsDir)) return
   await ctx.skill.transform((editor: any) => {
     for (const dir of readdirSync(skillsDir)) {
-      if (bootstrapOnly && !BOOTSTRAP_SKILLS.has(dir)) continue
       const skillFile = join(skillsDir, dir, "SKILL.md")
       if (!existsSync(skillFile)) continue
       const { data, body } = parseFrontmatter(readFileSync(skillFile, "utf8"))
@@ -70,6 +71,7 @@ async function registerSkills(ctx: any, bootstrapOnly = false) {
         description: data.description ?? "",
         path: skillFile,
         content: body,
+        autoinvoke: AUTOINVOKE_SKILLS.has(dir),
       })
     }
   })
@@ -85,10 +87,11 @@ async function registerAgents(ctx: any, cfg: any) {
       const { data, body } = parseFrontmatter(readFileSync(join(agentsDir, file), "utf8"))
       editor.update(id, (agent: any) => {
         agent.description = data.description ?? id
-        agent.mode = "subagent"
+        const primary = data.mode === "primary"
+        agent.mode = primary ? "primary" : "subagent"
         agent.system = body
         agent.hidden = false
-        agent.steps = cfg.limits.subagentSteps[id] ?? 20
+        if (!primary) agent.steps = cfg.limits.subagentSteps[id] ?? 20
         const model = cfg.models[id] || cfg.models.main || ""
         if (model.includes("/")) {
           const [providerID, ...rest] = model.split("/")
@@ -100,36 +103,12 @@ async function registerAgents(ctx: any, cfg: any) {
   })
 }
 
-function registerInitCommand(ctx: any) {
-  ctx.command.transform((editor: any) => {
-    editor.add({
-      name: "init",
-      description: "Create research.toml here to activate the research harness.",
-      execute: async ({ sessionID }: any) => {
-        const path = join(ctx.location.directory, "research.toml")
-        if (!existsSync(path)) writeFileSync(path, DEFAULT_RESEARCH_TOML)
-        await ctx.session.synthetic({
-          sessionID,
-          text: `research.toml written at ${path}. The harness activates on reload; edit it to taste (see the research-config skill).`,
-        })
-      },
-    })
-  })
-}
-
 export default Plugin.define({
   id: "research-harness",
   async setup(ctx: any) {
-    const marker = findMarker(ctx.location.directory)
-
-    // Bootstrap: minimal, so a non-research project is barely affected.
-    await registerSkills(ctx, !marker)
-    registerInitCommand(ctx)
-    if (!marker) return
-
-    // Research project: subagents + skills + enforcement.
-    const cfg = loadConfig(marker)
+    const cfg = loadConfig(ctx)
     ensureGitIdentity(cfg.root)
+    await registerSkills(ctx)
     registerTools(ctx, cfg)
     registerHooks(ctx, cfg)
     registerAutoApprover(ctx, cfg)

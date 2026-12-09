@@ -4,6 +4,8 @@ import type { ResearchConfig } from "./config"
 import { isWithinWriteRoots, writeScopeHint } from "./paths"
 
 export const RESEARCH_AGENTS = new Set([
+  "research",
+  "architect",
   "researcher",
   "implementer",
   "verifier",

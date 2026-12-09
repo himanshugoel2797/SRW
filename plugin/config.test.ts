@@ -1,57 +1,32 @@
 import { expect, test } from "bun:test"
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
-import { join } from "node:path"
 
-import { DEFAULT_RESEARCH_TOML, MARKER, findMarker, loadConfig } from "./config"
+import { loadConfig } from "./config"
 
-function tmp(): string {
-  return mkdtempSync(join(tmpdir(), "rh-"))
-}
+const ctx = (options: any = {}, dir = "/proj") => ({ location: { directory: dir }, options })
 
-test("findMarker walks up to the project root", () => {
-  const root = tmp()
-  const nested = join(root, "a", "b")
-  mkdirSync(nested, { recursive: true })
-  writeFileSync(join(root, MARKER), DEFAULT_RESEARCH_TOML)
-  expect(findMarker(nested)).toBe(join(root, MARKER))
-})
-
-test("findMarker returns null without a marker", () => {
-  expect(findMarker(tmp())).toBeNull()
-})
-
-test("loadConfig yields safe defaults for an empty file", () => {
-  const root = tmp()
-  const marker = join(root, MARKER)
-  writeFileSync(marker, "")
-  const cfg = loadConfig(marker)
-  expect(cfg.root).toBe(root)
+test("defaults are safe and self-contained (no marker file)", () => {
+  const cfg = loadConfig(ctx())
+  expect(cfg.root).toBe("/proj")
   expect(cfg.limits.maxTestRunsPerTask).toBe(6)
   expect(cfg.limits.compoundShell).toBe("ask")
   expect(cfg.limits.autoApprove).toBe(true)
+  expect(cfg.paths.writeRoots).toContain("specs")
   expect(cfg.paths.stateDir).toBe(".srw-research")
   expect(cfg.env.python).toBe("python3")
 })
 
-test("loadConfig reads overrides and rejects an invalid compound_shell", () => {
-  const root = tmp()
-  const marker = join(root, MARKER)
-  writeFileSync(
-    marker,
-    ['[limits]', 'compound_shell = "bogus"', "max_test_runs_per_task = 3", "auto_approve = false", "", '[env]', 'python = ".env/bin/python"'].join("\n"),
+test("plugin options override the defaults", () => {
+  const cfg = loadConfig(
+    ctx({ max_test_runs_per_task: 3, compound_shell: "bogus", auto_approve: false, python: "/x/python" }),
   )
-  const cfg = loadConfig(marker)
-  expect(cfg.limits.compoundShell).toBe("ask")
   expect(cfg.limits.maxTestRunsPerTask).toBe(3)
+  expect(cfg.limits.compoundShell).toBe("ask") // invalid value falls back
   expect(cfg.limits.autoApprove).toBe(false)
-  expect(cfg.env.python).toBe(".env/bin/python")
+  expect(cfg.env.python).toBe("/x/python")
 })
 
-test("the shipped default template parses", () => {
-  const root = tmp()
-  const marker = join(root, MARKER)
-  writeFileSync(marker, DEFAULT_RESEARCH_TOML)
-  const cfg = loadConfig(marker)
-  expect(cfg.paths.writeRoots.length).toBeGreaterThan(0)
+test("subagent steps have defaults and accept overrides", () => {
+  const cfg = loadConfig(ctx({ subagent_steps: { implementer: 7 } }))
+  expect(cfg.limits.subagentSteps.verifier).toBe(40)
+  expect(cfg.limits.subagentSteps.implementer).toBe(7)
 })
