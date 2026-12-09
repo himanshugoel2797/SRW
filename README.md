@@ -33,8 +33,8 @@ adds a **`research` primary agent** you select like `build`/`plan` (in the TUI, 
 tools/hooks. `build`/`plan` and ordinary OpenCode use are unaffected.
 
 There are **no commands**. You switch to the `research` agent and describe the
-task; it runs the method (spec + oracle → implement → verify) and delegates to
-subagents.
+task; it runs the method (reconnoitre → spec → implement → validate → falsify →
+verify) and delegates to subagents.
 
 ## Requirements
 
@@ -55,13 +55,15 @@ Then select the **Research** agent (like `build`/`plan`). That's it.
 
 ## How to use it
 
-Switch to the **`research` agent**, then describe the task. For an open-ended task
-("improve X") it will **ask a few scope questions first** — answer them; it won't
-guess. Then it runs the method and delegates: **spec + fixture + trusted reference
-→ independent implement → oracle (grounded numbers) → verify → keep what passes.**
+Switch to the **`research` agent**, then describe the task. It reconnoitres first
+(reads the code and examples), and for an open-ended task ("improve X") it will
+**ask a few scope questions** — answer them; it won't guess. Then it runs the
+method and delegates: **spec + fixture + trusted reference → independent implement
+→ oracle (grounded numbers) → falsify → verify → write up.**
 
 Subagents run as **visible child sessions** and report back. The `verifier` is
-read-only and ends with `VERDICT: PASS/FAIL`; only PASS is done.
+read-only, records a `verdict`, and ends with `VERDICT: PASS/FAIL`; only a recorded
+PASS is done.
 
 **The one thing to get right:** name the **oracle** (the machine-checkable ground
 truth — an existing implementation, a real tool, a test). If you don't, the
@@ -143,7 +145,7 @@ permissions, a `steps` cap, and a per-role model):
 | `implementer` | yes | implements the spec faithfully, proves it |
 | `verifier` | no | independent, read-only; judges the oracle and the solution |
 | `physics-critic` | no | adversarial falsification |
-| `drafter` | docs | internal LaTeX draft |
+| `drafter` | docs | internal write-up (LaTeX or Markdown) |
 
 ## Skills
 
@@ -218,10 +220,10 @@ plugin/
   config.ts       defaults (+ plugin options); interpreter auto-detect
   exec.ts         argv exec with full-log capture; git/tree-hash helpers
   paths.ts        write-scope predicate (write_roots enforcement)
-  tools.ts        run, log, run_tests (cached), record
+  tools.ts        run, log, run_tests (cached), record, verdict
   hooks.ts        permission/tool/shell hooks (the enforcement)
-  permissions.ts  auto-approver for non-interactive sessions
-  *.test.ts       bun tests for config parsing and the write-scope predicate
+  permissions.ts  auto-approver for non-interactive research sessions
+  *.test.ts       bun tests for config, write-scope, hooks, and tree hashing
   agents/research.md  the `research` primary agent (the method)
   agents/*.md     restricted subagents
   skills/*/SKILL.md
