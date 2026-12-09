@@ -128,7 +128,8 @@ Same loop: `specs/quad.md` with style anchor (`scripts/fib.py`) and oracle
 
 ## Agents
 
-**Primary**: `research` — the mode you select; it orchestrates the method.
+**Primary**: `research` — the mode you select; it orchestrates the method and
+delegates (no direct edits).
 
 **Subagents** (launched by `research` via the `subagent` tool; each has
 deny-`*`-then-allow permissions, a `steps` cap, and a per-role model):

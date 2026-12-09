@@ -22,8 +22,9 @@ const HERE = import.meta.dir
 const AUTOINVOKE_SKILLS = new Set(["research-loop", "validation"])
 
 const ALLOW: Record<string, string[]> = {
+  // The orchestrator delegates; it does not implement directly (no `edit`).
   research: [
-    "read", "glob", "grep", "edit", "shell", "run", "run_tests", "log", "record",
+    "read", "glob", "grep", "shell", "run", "run_tests", "log", "record",
     "skill", "execute", "question", "subagent", "webfetch", "websearch",
   ],
   architect: ["read", "glob", "grep", "edit", "shell", "run", "log", "skill", "execute", "question"],
