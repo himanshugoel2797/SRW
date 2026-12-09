@@ -32,7 +32,7 @@ const ALLOW: Record<string, string[]> = {
   researcher: ["read", "glob", "grep", "webfetch", "websearch", "skill", "execute"],
   "physics-critic": ["read", "glob", "grep", "webfetch", "websearch", "skill", "execute"],
   implementer: ["read", "glob", "grep", "edit", "shell", "run", "run_tests", "log", "record", "skill", "execute", "question"],
-  verifier: ["read", "glob", "grep", "run", "run_tests", "log", "record", "skill", "execute"],
+  verifier: ["read", "glob", "grep", "run", "run_tests", "log", "record", "verdict", "skill", "execute"],
   drafter: ["read", "glob", "grep", "edit", "shell", "run", "run_tests", "log", "record", "skill", "execute"],
 }
 

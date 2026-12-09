@@ -34,8 +34,9 @@ command are auto-detected. No marker, no commands.
   `git`/`treeHash` helpers.
 - `paths.ts` — write-scope predicate: confined subagents may edit any path in the
   project; writes outside are denied (temp/`write_roots` excepted).
-- `tools.ts` — `run`, `log`, `run_tests`, `record`; appends rich provenance
-  (argv, cwd, exit code, timeout, duration, log path) for every execution.
+- `tools.ts` — `run`, `log`, `run_tests`, `record`, `verdict`; appends rich
+  provenance (argv, cwd, exit code, timeout, duration, log path, tree hash) for
+  every execution, and a structured verifier verdict.
 - `hooks.ts` — `permission.evaluate` (deny/ask: compound shell, destructive ops,
   subagent writes outside write roots), `shell.create.before` (pipefail),
   `session.context` (hide edit tools from verifier).

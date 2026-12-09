@@ -155,7 +155,8 @@ Skills are advertised globally and load on demand.
 ## Enforcement
 
 **Tools**: `run` (argv + full log), `log` (grep/tail a captured log), `run_tests`
-(throttled + cached), `record` (provenance).
+(throttled + cached), `record` (provenance), `verdict` (the verifier's structured
+PASS/FAIL, recorded).
 
 **Hooks**: compound `shell` → ask/deny; destructive ops → ask; a confined subagent
 writing outside the project → deny; spec-before-code gate for

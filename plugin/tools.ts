@@ -225,6 +225,36 @@ export function registerTools(ctx: any, cfg: ResearchConfig) {
     })
 
     editor.add({
+      name: "verdict",
+      description: "Record a structured verifier verdict (PASS/FAIL) into provenance.",
+      input: {
+        type: "object",
+        properties: {
+          pass: { type: "boolean" },
+          oracle_log: { type: "string", description: "log_path of the oracle run the verdict is based on." },
+          note: { type: "string" },
+        },
+        required: ["pass"],
+        additionalProperties: false,
+      },
+      execute: async (input: any, context: any) => {
+        const rec = {
+          ts: new Date().toISOString(),
+          kind: "verdict",
+          session: context.sessionID,
+          agent: context.agent,
+          pass: input.pass === true,
+          oracle_log: input.oracle_log,
+          note: input.note,
+          tree_hash: treeHash(cfg.root),
+        }
+        mkdirSync(dirname(provPath), { recursive: true })
+        appendFileSync(provPath, JSON.stringify(rec) + "\n")
+        return { content: JSON.stringify({ recorded: rec.ts, pass: rec.pass, path: provPath }) }
+      },
+    })
+
+    editor.add({
       name: "record",
       description: "Append a provenance record for a run, build, test, or analysis.",
       input: {

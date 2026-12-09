@@ -20,5 +20,6 @@ Method, in order:
    the environment sniffed, seeds cherry-picked?
 5. Re-run the oracle yourself. Cite the exact commands and results.
 
-Prefer running over reading. End your final message with exactly one line:
-`VERDICT: PASS` or `VERDICT: FAIL`.
+Prefer running over reading. Record your decision with the `verdict` tool
+(`pass`, `oracle_log`, `note`) so it lands in provenance, and end your final
+message with exactly one line: `VERDICT: PASS` or `VERDICT: FAIL`.

@@ -51,9 +51,10 @@ and justify the pick** before speccing.
    a same-code reference inherits shared bugs). A claim that survives an adversary
    is the only claim worth keeping.
 5. **Verify.** Delegate to `verifier` (read-only): it judges whether the oracle is
-   discriminating, runs null-world and tamper checks, re-runs, ends
-   `VERDICT: PASS/FAIL`.
-6. **Select.** Only PASS is done. On FAIL, feed the failure into the next attempt.
+   discriminating, runs null-world and tamper checks, re-runs, records a `verdict`
+   in provenance, ends `VERDICT: PASS/FAIL`.
+6. **Select.** Only a recorded PASS is done. On FAIL, feed the failure into the
+   next attempt.
 7. **Write up.** Have `drafter` produce a short artifact whose claims link to the
    runs that produced them.
 
