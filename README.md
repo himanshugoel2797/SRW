@@ -167,8 +167,9 @@ PASS/FAIL, recorded).
 
 **Hooks**: compound `shell` → ask/deny; destructive ops → ask; a confined subagent
 writing outside the project → deny; spec-before-code gate for
-`implementer`/`oracle`/`drafter`; `pipefail` injection; edit tools hidden from
-the verifier. A `permission.asked` auto-approver keeps non-interactive **research**
+`implementer`/`oracle`/`drafter`; a completion gate that nudges a research session
+idling without a recorded PASS; `pipefail` injection; edit tools hidden from the
+verifier. A `permission.asked` auto-approver keeps non-interactive **research**
 subagents unblocked (`limits.auto_approve`), scoped so `build`/`plan` is untouched.
 `run`/`run_tests` are capped by `limits.run_gate_seconds` (override with
 `timeout_s`), so a hung command cannot hang the task.
@@ -192,7 +193,8 @@ No config file. Defaults are built in; override globally via plugin `options` in
         "run_gate_seconds": 600,
         "compound_shell": "ask",
         "auto_approve": true,
-        "require_spec": true
+        "require_spec": true,
+        "require_verdict": true
       } }
   ]
 }

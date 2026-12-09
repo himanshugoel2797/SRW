@@ -84,6 +84,9 @@ autonomous work land is the *task interface*: a **contract** and a
 - **Destructive/long ops**: `permission.evaluate` sets `ask`.
 - **Verifier integrity**: no edit permission, and edit tools are removed from its
   context; the `research-loop` skill has the main agent stop on `VERDICT: PASS`.
+- **Completion gate**: a research session that goes idle with work recorded but no
+  PASS verdict is nudged once (`limits.require_verdict`).
+- **Spec gate**: `implementer`/`oracle`/`drafter` cannot write until a spec exists.
 
 ## Restriction mechanisms
 
@@ -101,7 +104,6 @@ it plus a `bun build` transpile check and the skill/agent/manifest validator
 ## Roadmap
 
 - **Now**: subagents, skills, tools, hooks (this slice) — incl. spec-before-code
-  gate, structured verdict, state-dir integrity.
-- **Next**: freeze spec/oracle hashes and require a recorded PASS before "done";
-  OS-sandbox `run` so write-scope holds against arbitrary code; worktree isolation
-  for parallel writers; golden/reference-data tooling.
+  gate, completion gate, structured verdict, state-dir integrity.
+- **Next**: freeze spec/oracle hashes; OS-sandbox `run` so write-scope holds
+  against arbitrary code; worktree isolation for parallel writers.

@@ -1,13 +1,70 @@
-// Auto-approve permission `ask`s inside a research project.
-//
-// Subagent sessions have no interactive client, so an `ask` blocks them. When
-// `limits.auto_approve` is true, reply "once" to pending permission requests so
-// runs keep moving (the decision is still logged). Scoped to research sessions so
-// a `build`/`plan` session in the same project is not hijacked: the permission
-// event carries no agent, so we track research session ids from session events.
+// Auto-approve permission `ask`s inside a research project, and nudge a research
+// session that goes idle without a recorded PASS verdict.
+
+import { readFileSync } from "node:fs"
 
 import type { ResearchConfig } from "./config"
 import { RESEARCH_AGENTS } from "./hooks"
+import { statePaths } from "./tools"
+
+function provRecords(cfg: ResearchConfig): any[] {
+  try {
+    return readFileSync(statePaths(cfg).provPath, "utf8")
+      .split("\n")
+      .filter(Boolean)
+      .map((l) => {
+        try {
+          return JSON.parse(l)
+        } catch {
+          return null
+        }
+      })
+      .filter(Boolean)
+  } catch {
+    return []
+  }
+}
+
+/** Nudge a research session once if it goes idle with work done but no PASS verdict. */
+export function registerCompletionGate(ctx: any, cfg: ResearchConfig) {
+  if (cfg.limits.requireVerdict === false) return undefined
+  const controller = new AbortController()
+  const primary = new Set<string>()
+  const reminded = new Set<string>()
+  void (async () => {
+    try {
+      for await (const ev of ctx.event.subscribe({
+        types: ["session.created", "session.idle"],
+        signal: controller.signal,
+      })) {
+        const type: string = (ev as any).type ?? ""
+        const d: any = (ev as any).data ?? {}
+        if (type === "session.created") {
+          if (d.info?.agent === "research") primary.add(d.sessionID)
+          continue
+        }
+        const sid = d.sessionID
+        if (!sid || !primary.has(sid) || reminded.has(sid)) continue
+        const recs = provRecords(cfg).filter((r) => r.session === sid)
+        const worked = recs.some((r) => r.kind === "run" || r.kind === "run_tests")
+        const passed = recs.some((r) => r.kind === "verdict" && r.pass === true)
+        if (!worked || passed) continue
+        reminded.add(sid)
+        const text =
+          "Harness gate: work is recorded but there is no PASS `verdict` yet. " +
+          "Get the verifier to run the oracle and record a verdict (`pass`), or say why done."
+        try {
+          await ctx.session.prompt({ sessionID: sid, parts: [{ type: "text", text }] })
+        } catch {
+          try {
+            await ctx.session.inbox?.enqueue?.({ sessionID: sid, parts: [{ type: "text", text }] })
+          } catch {}
+        }
+      }
+    } catch {}
+  })()
+  return () => controller.abort()
+}
 
 export function registerAutoApprover(ctx: any, cfg: ResearchConfig) {
   if (cfg.limits.autoApprove === false) return undefined

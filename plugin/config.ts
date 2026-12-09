@@ -16,6 +16,7 @@ export interface ResearchConfig {
     compoundShell: "allow" | "ask" | "deny"
     autoApprove: boolean
     requireSpec: boolean
+    requireVerdict: boolean
     subagentSteps: Record<string, number>
   }
   paths: { writeRoots: string[]; roleWriteRoots: Record<string, string[]>; stateDir: string }
@@ -92,6 +93,7 @@ export function loadConfig(ctx: any): ResearchConfig {
       compoundShell: compound === "allow" || compound === "deny" ? compound : "ask",
       autoApprove: o.auto_approve !== false,
       requireSpec: o.require_spec !== false,
+      requireVerdict: o.require_verdict !== false,
       subagentSteps: { ...DEFAULT_STEPS, ...(o.subagent_steps ?? {}) },
     },
     paths: {

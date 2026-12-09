@@ -11,7 +11,7 @@ import { Plugin } from "@opencode/plugin"
 
 import { loadConfig } from "./config"
 import { registerHooks } from "./hooks"
-import { registerAutoApprover } from "./permissions"
+import { registerAutoApprover, registerCompletionGate } from "./permissions"
 import { registerTools } from "./tools"
 
 const HERE = import.meta.dir
@@ -119,6 +119,7 @@ export default Plugin.define({
     registerTools(ctx, cfg)
     registerHooks(ctx, cfg)
     registerAutoApprover(ctx, cfg)
+    registerCompletionGate(ctx, cfg)
     await registerAgents(ctx, cfg)
   },
 })

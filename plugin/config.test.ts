@@ -13,6 +13,7 @@ test("defaults are safe and self-contained (no marker file)", () => {
   expect(cfg.limits.maxTestRunsPerTask).toBe(6)
   expect(cfg.limits.compoundShell).toBe("ask")
   expect(cfg.limits.autoApprove).toBe(true)
+  expect(cfg.limits.requireVerdict).toBe(true)
   expect(cfg.paths.writeRoots).toEqual([]) // no assumed layout
   expect(cfg.paths.roleWriteRoots).toEqual({})
   expect(cfg.paths.stateDir).toBe(".research")

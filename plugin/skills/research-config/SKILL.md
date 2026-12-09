@@ -22,7 +22,8 @@ in `~/.config/opencode/opencode.jsonc` under the plugin's `options`.
         "run_gate_seconds": 600,
         "compound_shell": "ask",
         "auto_approve": true,
-        "require_spec": true
+        "require_spec": true,
+        "require_verdict": true
       } }
   ]
 }
@@ -48,6 +49,8 @@ in `~/.config/opencode/opencode.jsonc` under the plugin's `options`.
 - `auto_approve` — auto-approve asks in non-interactive research subagent sessions.
 - `require_spec` — deny `implementer`/`oracle`/`drafter` writes until a spec exists
   (the spec-before-code gate).
+- `require_verdict` — nudge a research session that goes idle with work done but no
+  recorded PASS `verdict`.
 
 ## Notes
 
