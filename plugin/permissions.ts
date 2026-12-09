@@ -81,6 +81,7 @@ export function registerAutoApprover(ctx: any, cfg: ResearchConfig) {
   if (cfg.limits.autoApprove === false) return undefined
   const controller = new AbortController()
   const researchSessions = new Set<string>()
+  const nonResearch = new Set<string>()
   void (async () => {
     try {
       for await (const ev of ctx.event.subscribe({
@@ -91,13 +92,13 @@ export function registerAutoApprover(ctx: any, cfg: ResearchConfig) {
         if (type.startsWith("session.")) {
           const agent = d.info?.agent
           if (agent && RESEARCH_AGENTS.has(agent)) researchSessions.add(d.sessionID)
-          else if (agent) researchSessions.delete(d.sessionID)
+          else if (agent) nonResearch.add(d.sessionID)
           continue
         }
         if (!d.sessionID || !d.id) continue
-        // If we have tracked research sessions, only approve those (leave
-        // build/plan sessions to the user); otherwise fall back to approving.
-        if (researchSessions.size && !researchSessions.has(d.sessionID)) continue
+        // Approve research sessions; leave known build/plan sessions to the user;
+        // approve unknown sessions (so a subagent never blocks on an `ask`).
+        if (nonResearch.has(d.sessionID) && !researchSessions.has(d.sessionID)) continue
         try {
           await ctx.permission.reply({
             sessionID: d.sessionID,
