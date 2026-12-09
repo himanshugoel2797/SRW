@@ -50,6 +50,25 @@ test("no nudge when nothing has run yet", async () => {
   expect((await drive([])).length).toBe(0)
 })
 
+test("gate tolerates the legacy properties/info.agent envelope", async () => {
+  const root = mkdtempSync(join(tmpdir(), "rh-leg-"))
+  const sp = statePaths(cfg(root))
+  mkdirSync(join(root, ".research", "prov"), { recursive: true })
+  writeFileSync(sp.provPath, JSON.stringify({ session: "s", kind: "run" }) + "\n")
+  const calls: any[] = []
+  const events = [
+    { type: "session.created", properties: { sessionID: "s1", info: { agent: "research" } } },
+    { type: "session.idle", properties: { sessionID: "s1" } },
+  ]
+  const ctx = {
+    event: { subscribe: () => (async function* () { for (const e of events) yield e })() },
+    session: { prompt: async (m: any) => void calls.push(m) },
+  }
+  registerCompletionGate(ctx, cfg(root))
+  await new Promise((r) => setTimeout(r, 20))
+  expect(calls.length).toBe(1)
+})
+
 test("auto-approver approves research+unknown, leaves build and foreign projects", async () => {
   const root = mkdtempSync(join(tmpdir(), "rh-aa-"))
   const replied: string[] = []
