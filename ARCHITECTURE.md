@@ -60,6 +60,8 @@ scoping rides on per-agent `permissions`.
 - **Destructive/long ops**: `permission.evaluate` sets `ask`.
 - **Verifier integrity**: no edit permission, and edit tools are removed from its
   context; a `Stop`-like gate is realised by `/pursue` requiring `VERDICT: PASS`.
+  `/pursue` returns immediately and delivers its result asynchronously, so a
+  multi-minute loop cannot time out the command request.
 
 ## Restriction mechanisms
 

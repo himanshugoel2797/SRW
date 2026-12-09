@@ -94,14 +94,28 @@ export function git(root: string, args: string[]): { code: number; out: string }
 
 const GIT_ID = ["-c", "user.email=harness@local", "-c", "user.name=srw-harness"]
 
+/** Initialise a git repo (and a sane .gitignore) if the project has none. */
+export function ensureGitRepo(root: string): void {
+  if (git(root, ["rev-parse", "--git-dir"]).code === 0) return
+  git(root, ["init", "-q"])
+  const ignore = join(root, ".gitignore")
+  if (!existsSync(ignore)) {
+    writeFileSync(
+      ignore,
+      [".srw-research/", "__pycache__/", "*.py[cod]", ".pytest_cache/", ".env/", ".venv/", ""].join("\n"),
+    )
+  }
+}
+
 /** Commit with a guaranteed identity (independent of ambient git config). */
 export function gitCommit(root: string, message: string): { code: number; out: string } {
   git(root, ["add", "-A"])
   return git(root, [...GIT_ID, "commit", "-m", message])
 }
 
-/** Set a repo-local identity when none is configured, so agent commits work. */
+/** Ensure a repo + identity exist, so agent commits and diffs work. */
 export function ensureGitIdentity(root: string): void {
+  ensureGitRepo(root)
   if (git(root, ["config", "user.email"]).out.trim()) return
   git(root, ["config", "user.email", "harness@local"])
   git(root, ["config", "user.name", "srw-harness"])

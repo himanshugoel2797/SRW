@@ -65,7 +65,9 @@ cp /path/to/srw-harness/research.toml ./research.toml
 ```
 
 `/pursue` loops an `implementer` subagent → independent `verifier` until the goal
-is verified (or a budget is hit), checkpointing each iteration to git.
+is verified (or a budget is hit), checkpointing each iteration to git. It returns
+immediately and reports the result as a follow-up message, so a long loop cannot
+time out the command request. It also `git init`s the project if needed.
 
 ## What it adds
 

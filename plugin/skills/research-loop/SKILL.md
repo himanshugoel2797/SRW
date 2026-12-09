@@ -11,8 +11,9 @@ description: How to run a research task end-to-end with the harness subagents an
 3. **Verify** — `verifier` independently checks (read-only; cannot tamper).
 4. **Draft** — `drafter` writes an internal paper with claims linked to evidence.
 
-Use `/pursue <goal>` to run implement→verify on a loop until verified, and
-`/verify`, `/study`, `/draft`, `/lit` for individual stages.
+Use `/pursue <goal>` to run implement→verify on a loop until verified (it runs
+in the background and reports the result as a follow-up message), and `/verify`,
+`/study`, `/draft`, `/lit` for individual stages.
 
 ## Discipline the harness enforces
 

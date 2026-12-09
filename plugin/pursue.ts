@@ -54,6 +54,10 @@ async function verify(ctx: any, cfg: ResearchConfig, goal: string, diff: string)
 }
 
 async function pursue(ctx: any, cfg: ResearchConfig, parent: string, goal: string): Promise<string> {
+  // Ensure a baseline commit so `git diff HEAD` and checkpoints work.
+  if (git(cfg.root, ["rev-parse", "HEAD"]).code !== 0) {
+    gitCommit(cfg.root, "pursue: baseline")
+  }
   const deadline = Date.now() + cfg.limits.pursueBudgetSeconds * 1000
   let feedback = ""
   let lastDiff = ""
@@ -85,9 +89,29 @@ export function registerCommands(ctx: any, cfg: ResearchConfig) {
       description: "Loop implementer→verifier until the goal is verified (or budget is spent).",
       execute: async ({ sessionID, prompt }: any) => {
         const goal = String(prompt?.text ?? "").trim()
-        if (!goal) return
-        const result = await pursue(ctx, cfg, sessionID, goal)
-        await ctx.session.synthetic({ sessionID, text: result })
+        if (!goal) {
+          await ctx.session.synthetic({
+            sessionID,
+            text: "usage: /pursue <goal>\n(loops implementer→verifier until verified; runs in the background)",
+          })
+          return
+        }
+        // The loop can run for many minutes; a blocking command request times
+        // out client-side and shows nothing. Return immediately, deliver later.
+        // `synthetic` starts a turn, so tell the agent to stand down to avoid it
+        // duplicating the loop with its own subagents.
+        await ctx.session.synthetic({
+          sessionID,
+          text:
+            `pursue started — the harness is running the implementer→verifier loop in the background.\n` +
+            `Goal: ${goal}\n` +
+            `Reply in one line; do not launch subagents or edit files yourself — the harness is driving.`,
+        })
+        void pursue(ctx, cfg, sessionID, goal)
+          .then((result) => ctx.session.synthetic({ sessionID, text: result }))
+          .catch((e) =>
+            ctx.session.synthetic({ sessionID, text: `pursue failed: ${e?.message ?? e}` }),
+          )
       },
     })
 
