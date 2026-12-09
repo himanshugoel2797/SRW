@@ -83,5 +83,6 @@ produce a short artifact whose claims link to the runs that produced them.
 
 - `run` is argv-only; `run_tests` is cached; full logs are kept; provenance is
   appended.
-- The verifier cannot edit; a confined subagent may only edit inside the project.
+- The verifier cannot edit; a confined subagent may only edit inside the project
+  (the harness state dir is harness-owned).
 - State (spec + status) lives in files, not in one context window.

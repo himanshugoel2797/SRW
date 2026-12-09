@@ -124,13 +124,24 @@ export function ensureGitIdentity(root: string, stateDir: string): void {
 export function treeHash(root: string, paths?: string[]): string {
   const h = createHash("sha256")
   h.update(git(root, ["rev-parse", "HEAD"]).out)
-  const statusArgs = ["status", "--porcelain"]
+  const statusArgs = ["status", "--porcelain", "--untracked-files=all"]
   const diffArgs = ["diff", "HEAD"]
   if (paths && paths.length) {
     statusArgs.push("--", ...paths)
     diffArgs.push("--", ...paths)
   }
-  h.update(git(root, statusArgs).out)
+  const status = git(root, statusArgs).out
+  h.update(status)
   h.update(git(root, diffArgs).out)
+  // `git diff HEAD` ignores untracked files; hash their contents too, so editing a
+  // brand-new (untracked) source file invalidates the test cache.
+  for (const line of status.split("\n")) {
+    if (!line.startsWith("?? ")) continue
+    const f = line.slice(3).trim()
+    try {
+      h.update(f)
+      h.update(readFileSync(join(root, f)))
+    } catch {}
+  }
   return h.digest("hex")
 }

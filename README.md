@@ -196,8 +196,9 @@ All of it is git-ignored.
 
 A confined subagent may edit **any path inside the project** (no directory layout
 is assumed); writes outside the project are denied unless they fall under the temp
-dir or an absolute `write_roots` entry. The orchestrating `research` agent is
-unconstrained.
+dir or an absolute `write_roots` entry. The harness state dir is **excluded** — the
+harness owns it, so an agent cannot quietly rewrite the cache or provenance. The
+orchestrating `research` agent is unconstrained.
 
 ## SRW skills & maintenance
 

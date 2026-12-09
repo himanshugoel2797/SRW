@@ -72,12 +72,12 @@ export function registerHooks(ctx: any, cfg: ResearchConfig) {
     }
   })
 
-  // Keep verifier honest: hide edit tools from it.
+  // Keep verifier honest: hide write-capable tools from it (denylist of known names).
   ctx.session.hook("context", (event: any) => {
     if (event.agent === "verifier" && event.tools) {
-      delete event.tools.write
-      delete event.tools.edit
-      delete event.tools.patch
+      for (const t of ["write", "edit", "patch", "multiedit", "apply_patch", "notebook_edit"]) {
+        delete event.tools[t]
+      }
     }
   })
 }

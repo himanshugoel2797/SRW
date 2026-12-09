@@ -67,9 +67,11 @@ autonomous work land is the *task interface*: a **contract** and a
 
 - **No chaining**: `run` is argv-only. A compound `shell` command (scanner yields
   >1 resource) is `ask`/`deny` per `limits.compound_shell`, for research agents.
-- **Write scope**: a confined subagent may `edit` any path inside the project;
-  writes outside it are `deny` (temp dir and absolute `write_roots` excepted), so
-  the auto-approver cannot mask it. The orchestrating `research` agent is free.
+- **Write scope**: a confined subagent may `edit` any path inside the project; the
+  harness state dir is excluded (harness-owned, so cache/provenance cannot be
+  rewritten); writes outside are `deny` (temp dir and absolute `write_roots`
+  excepted), so the auto-approver cannot mask it. The orchestrating `research`
+  agent is free.
 - **Timeouts**: `run`/`run_tests` default to `limits.run_gate_seconds`; a hung
   command is killed and reported (`timed_out`), never blocks the task.
 - **Log preservation**: full logs on disk; the model sees a bounded tail; `log`

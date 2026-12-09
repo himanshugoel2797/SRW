@@ -16,12 +16,13 @@ function isUnder(parent: string, child: string): boolean {
 
 /**
  * True when `p` is an acceptable edit target for a restricted agent:
- * - the harness state dir (always), the OS temp dir, or a configured extra root;
- * - any path inside the project root (any depth — no directory layout assumed).
+ * - any path inside the project root (any depth — no directory layout assumed);
+ * - the OS temp dir, or a configured extra root.
  *
- * An empty path is allowed. Paths outside the project root are allowed when they
- * fall under the state dir, the temp dir, or an absolute `write_roots` entry;
- * otherwise they are denied (so a subagent stays in its project).
+ * The harness state dir is **excluded**: the harness itself writes logs, cache,
+ * and provenance there, so agents editing it would let them tamper with evidence.
+ * An empty path is allowed. Paths outside the project root are allowed only under
+ * the temp dir or an absolute `write_roots` entry.
  */
 export function isWithinWriteRoots(
   root: string,
@@ -33,7 +34,7 @@ export function isWithinWriteRoots(
   const abs = isAbsolute(p) ? p : resolve(root, p)
 
   const state = resolve(root, stateDir)
-  if (isUnder(state, abs)) return true
+  if (isUnder(state, abs)) return false // harness-owned
   if (isUnder(tmpdir(), abs)) return true
   for (const r of writeRoots) {
     if (isAbsolute(r) && isUnder(resolve(r), abs)) return true
@@ -51,6 +52,6 @@ export function isWithinWriteRoots(
 
 /** Human-readable reason a path was rejected, for the deny message. */
 export function writeScopeHint(writeRoots: string[]): string {
-  const base = "any path under the project, root-level files, the state dir, or the temp dir"
+  const base = "any path under the project (state dir excluded), root-level files, or the temp dir"
   return writeRoots.length ? `allowed: ${base}, or write_roots (${writeRoots.join(", ")})` : `allowed: ${base}`
 }

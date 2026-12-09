@@ -30,6 +30,13 @@ function readCache(path: string): Record<string, any> {
   }
 }
 
+/** Wall-clock cap in ms: invalid/non-positive falls back to the default. */
+function timeoutMsOf(v: unknown, defaultS: number | undefined): number | undefined {
+  const n = v == null ? NaN : Number(v)
+  const s = Number.isFinite(n) && n > 0 ? n : defaultS
+  return s && s > 0 ? Math.min(s, 86_400) * 1000 : undefined
+}
+
 /** Append one provenance record; full context so a run is reproducible. */
 function appendProv(provPath: string, rec: Record<string, unknown>): void {
   try {
@@ -62,18 +69,18 @@ export function registerTools(ctx: any, cfg: ResearchConfig) {
       execute: async (input: any, context: any) => {
         const argv = [String(input.command), ...((input.args as string[]) ?? [])]
         const cwd = input.cwd ? resolve(cfg.root, input.cwd) : cfg.root
-        const timeoutS = input.timeout_s ?? defaultTimeoutS
+        const timeoutMs = timeoutMsOf(input.timeout_s, defaultTimeoutS)
         await ctx.permission.assert({
           sessionID: context.sessionID,
           agent: context.agent,
           source: { type: "tool", messageID: context.messageID, id: context.id },
           action: "run",
-          resources: [String(input.command)],
+          resources: argv,
         })
         const res = await execCapture(argv, {
           cwd,
           env: input.env,
-          timeoutMs: timeoutS ? Number(timeoutS) * 1000 : undefined,
+          timeoutMs,
           logDir,
         })
         appendProv(provPath, {
@@ -184,12 +191,11 @@ export function registerTools(ctx: any, cfg: ResearchConfig) {
           agent: context.agent,
           source: { type: "tool", messageID: context.messageID, id: context.id },
           action: "run_tests",
-          resources: ["pytest"],
+          resources: argv,
         })
-        const timeoutS = input.timeout_s ?? defaultTimeoutS
         const res = await execCapture(argv, {
           cwd: cfg.root,
-          timeoutMs: timeoutS ? Number(timeoutS) * 1000 : undefined,
+          timeoutMs: timeoutMsOf(input.timeout_s, defaultTimeoutS),
           logDir,
         })
         const status = res.code === 0 ? "pass" : "fail"

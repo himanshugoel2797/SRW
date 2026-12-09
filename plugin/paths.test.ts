@@ -19,9 +19,9 @@ test("allows any path inside the project, whatever the layout", () => {
   expect(ok("/proj/build/out.bin")).toBe(true)
 })
 
-test("allows root-level files, the state dir and the temp dir", () => {
+test("allows root-level files and the temp dir; excludes the harness state dir", () => {
   expect(ok("README.md")).toBe(true)
-  expect(ok(".research/logs/x.log")).toBe(true)
+  expect(ok(".research/logs/x.log")).toBe(false) // harness-owned
   expect(ok("/tmp/scratch.txt")).toBe(true)
 })
 
