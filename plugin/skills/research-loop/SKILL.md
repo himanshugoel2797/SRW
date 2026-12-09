@@ -84,5 +84,7 @@ produce a short artifact whose claims link to the runs that produced them.
 - `run` is argv-only; `run_tests` is cached; full logs are kept; provenance is
   appended.
 - The verifier cannot edit; a confined subagent may only edit inside the project
-  (the harness state dir is harness-owned).
+  (the harness state dir is harness-owned); `implementer`/`oracle`/`drafter` cannot
+  write before a spec exists; `research` may spawn only the harness subagents.
+- The verifier records a `verdict`; only a recorded PASS is done.
 - State (spec + status) lives in files, not in one context window.
