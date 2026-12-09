@@ -49,6 +49,10 @@ test("spec gate: blocked before a spec exists, allowed after (architect exempt)"
   hooks.evaluate(before)
   expect(before.effect).toBe("deny")
 
+  const runBefore = ev({ agent: "implementer", action: "run", resources: ["python", "-c", "1"] })
+  hooks.evaluate(runBefore)
+  expect(runBefore.effect).toBe("deny") // run is gated too, not just edit
+
   const arch = ev({ agent: "architect", action: "edit", resources: ["specs/t.md"] })
   hooks.evaluate(arch)
   expect(arch.effect).toBeUndefined()

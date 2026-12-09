@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test"
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs"
+import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
-import { ensureGitRepo, treeHash } from "./exec"
+import { ensureGitRepo, git, treeHash } from "./exec"
 
 test("ensureGitRepo appends the state dir to an existing .gitignore (idempotent)", () => {
   const root = mkdtempSync(join(tmpdir(), "rh-ign-"))
@@ -51,4 +51,18 @@ test("treeHash handles an untracked file with a space in its name", () => {
   const h1 = treeHash(root)
   writeFileSync(join(root, "my file.txt"), "2")
   expect(treeHash(root)).not.toBe(h1) // porcelain quotes it; must read the real name
+})
+
+test("git() treats a signal-killed child as failure, not success", () => {
+  const bin = mkdtempSync(join(tmpdir(), "rh-bin-"))
+  const shim = join(bin, "git")
+  writeFileSync(shim, "#!/bin/sh\nkill -TERM $$\n")
+  chmodSync(shim, 0o755)
+  const old = process.env.PATH
+  process.env.PATH = bin + ":" + old
+  try {
+    expect(git(tmpdir(), ["rev-parse"]).code).not.toBe(0) // exitCode null -> not 0
+  } finally {
+    process.env.PATH = old
+  }
 })
