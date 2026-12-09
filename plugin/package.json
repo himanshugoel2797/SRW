@@ -2,7 +2,7 @@
   "name": "opencode-research-harness",
   "version": "0.1.0",
   "type": "module",
-  "description": "Marker-gated research harness for OpenCode: enforced discipline, restricted subagents, provenance.",
+  "description": "Global research harness for OpenCode: enforced discipline, restricted subagents, provenance.",
   "exports": {
     ".": "./index.ts"
   },

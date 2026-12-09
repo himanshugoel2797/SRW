@@ -1,5 +1,8 @@
 // Enforcement hooks. Everything the model cannot self-apply lives here.
 
+import { readdirSync } from "node:fs"
+import { join } from "node:path"
+
 import type { ResearchConfig } from "./config"
 import { isWithinWriteRoots, writeScopeHint } from "./paths"
 
@@ -17,6 +20,33 @@ export const RESEARCH_AGENTS = new Set([
 // The orchestrator (`research`) is free to range; only the delegated roles are
 // confined to the project. Keeps a nonstandard-layout project workable.
 const CONFINED_AGENTS = new Set([...RESEARCH_AGENTS].filter((a) => a !== "research"))
+
+// These roles must not write before a spec exists (the `architect` writes it).
+const SPEC_FIRST_AGENTS = new Set(["implementer", "oracle", "drafter"])
+
+/** Is there a spec file (`*spec*.md`, or any `.md` under a `spec(s)/` dir)? */
+function hasSpec(root: string, stateDir: string, maxDepth = 3): boolean {
+  const skip = new Set([stateDir, ".git", "node_modules", "__pycache__", ".pytest_cache", ".venv", ".env", "venv"])
+  const walk = (dir: string, depth: number, inSpecDir: boolean): boolean => {
+    let entries
+    try {
+      entries = readdirSync(dir, { withFileTypes: true })
+    } catch {
+      return false
+    }
+    for (const e of entries) {
+      if (e.isDirectory()) {
+        if (skip.has(e.name)) continue
+        const spec = inSpecDir || /^specs?$/i.test(e.name)
+        if (depth < maxDepth && walk(join(dir, e.name), depth + 1, spec)) return true
+      } else if (e.isFile() && (inSpecDir ? e.name.endsWith(".md") : /spec.*\.md$/i.test(e.name))) {
+        return true
+      }
+    }
+    return false
+  }
+  return walk(root, 0, false)
+}
 
 const DESTRUCTIVE = [
   /\brm\s+-[a-z]*r/i,
@@ -44,6 +74,13 @@ export function registerHooks(ctx: any, cfg: ResearchConfig) {
       if (bad.length) {
         event.effect = "deny"
         event.message = `write outside the project: ${bad.join(", ")} (${writeScopeHint(cfg.paths.writeRoots)})`
+        return
+      }
+      // Spec before code: an implementer/oracle/drafter may not write until a spec
+      // exists (the architect writes it).
+      if (cfg.limits.requireSpec && SPEC_FIRST_AGENTS.has(agent) && !hasSpec(cfg.root, cfg.paths.stateDir)) {
+        event.effect = "deny"
+        event.message = "no spec found — have the architect write specs/<task>.md first (require_spec=false to skip)"
       }
       return
     }

@@ -15,6 +15,7 @@ export interface ResearchConfig {
     runGateSeconds: number
     compoundShell: "allow" | "ask" | "deny"
     autoApprove: boolean
+    requireSpec: boolean
     subagentSteps: Record<string, number>
   }
   paths: { writeRoots: string[]; stateDir: string }
@@ -27,6 +28,7 @@ const DEFAULT_WRITE_ROOTS: string[] = []
 
 const DEFAULT_STEPS: Record<string, number> = {
   architect: 20,
+  oracle: 40,
   researcher: 12,
   implementer: 40,
   verifier: 40,
@@ -88,6 +90,7 @@ export function loadConfig(ctx: any): ResearchConfig {
       runGateSeconds: Number(o.run_gate_seconds ?? 600),
       compoundShell: compound === "allow" || compound === "deny" ? compound : "ask",
       autoApprove: o.auto_approve !== false,
+      requireSpec: o.require_spec !== false,
       subagentSteps: { ...DEFAULT_STEPS, ...(o.subagent_steps ?? {}) },
     },
     paths: {

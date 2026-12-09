@@ -1,0 +1,88 @@
+import { expect, test } from "bun:test"
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+
+import type { ResearchConfig } from "./config"
+import { registerHooks } from "./hooks"
+
+function harness(root: string, over: Record<string, any> = {}) {
+  const hooks: Record<string, Function> = {}
+  const ctx = {
+    permission: { hook: (n: string, f: Function) => (hooks[n] = f) },
+    shell: { hook: (n: string, f: Function) => (hooks[n] = f) },
+    session: { hook: (n: string, f: Function) => (hooks[n] = f) },
+  }
+  const cfg = {
+    root,
+    paths: { writeRoots: [], stateDir: ".research" },
+    limits: { requireSpec: true, compoundShell: "ask", autoApprove: true, ...over },
+  } as unknown as ResearchConfig
+  registerHooks(ctx, cfg)
+  return hooks
+}
+
+const ev = (o: Record<string, any>) => ({ effect: undefined, ...o }) as any
+
+test("denies an edit outside the project; allows inside (architect = spec-exempt)", () => {
+  const hooks = harness("/proj")
+  const out = ev({ agent: "architect", action: "edit", resources: ["../elsewhere/x.py"] })
+  hooks.evaluate(out)
+  expect(out.effect).toBe("deny")
+  const ok = ev({ agent: "architect", action: "edit", resources: ["topk-redo/spec.md"] })
+  hooks.evaluate(ok)
+  expect(ok.effect).toBeUndefined()
+})
+
+test("research is unconfined", () => {
+  const hooks = harness("/proj")
+  const out = ev({ agent: "research", action: "edit", resources: ["/home/other/x.py"] })
+  hooks.evaluate(out)
+  expect(out.effect).toBeUndefined()
+})
+
+test("spec gate: blocked before a spec exists, allowed after (architect exempt)", () => {
+  const root = mkdtempSync(join(tmpdir(), "rh-hook-"))
+  const hooks = harness(root)
+
+  const before = ev({ agent: "implementer", action: "edit", resources: ["src/x.py"] })
+  hooks.evaluate(before)
+  expect(before.effect).toBe("deny")
+
+  const arch = ev({ agent: "architect", action: "edit", resources: ["specs/t.md"] })
+  hooks.evaluate(arch)
+  expect(arch.effect).toBeUndefined()
+
+  mkdirSync(join(root, "specs"))
+  writeFileSync(join(root, "specs", "t.md"), "# spec")
+  const after = ev({ agent: "implementer", action: "edit", resources: ["src/x.py"] })
+  hooks.evaluate(after)
+  expect(after.effect).toBeUndefined()
+})
+
+test("compound shell is asked; destructive run is asked", () => {
+  const hooks = harness("/proj")
+  const compound = ev({ agent: "research", action: "shell", resources: ["a", "b"] })
+  hooks.evaluate(compound)
+  expect(compound.effect).toBe("ask")
+  const rm = ev({ agent: "research", action: "run", resources: ["rm", "-rf", "x"] })
+  hooks.evaluate(rm)
+  expect(rm.effect).toBe("ask")
+})
+
+test("verifier context hides write-capable tools", () => {
+  const hooks = harness("/proj")
+  const tools = { read: {}, write: {}, edit: {}, patch: {}, multiedit: {} }
+  hooks.context({ agent: "verifier", tools })
+  expect(Object.keys(tools)).toEqual(["read"])
+})
+
+test("pipefail is injected for research shells only", () => {
+  const hooks = harness("/proj")
+  const r = { agent: "research", shell: "/bin/bash", command: "a | b" }
+  hooks["create.before"](r)
+  expect(r.command).toBe("set -o pipefail; a | b")
+  const b = { agent: "build", shell: "/bin/bash", command: "a | b" }
+  hooks["create.before"](b)
+  expect(b.command).toBe("a | b")
+})

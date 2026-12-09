@@ -42,7 +42,7 @@ export function isWithinWriteRoots(
 
   const rel = relative(root, abs)
   if (rel === "") return true
-  if (rel.startsWith("..") || isAbsolute(rel)) return false // outside the project root
+  if (rel === ".." || rel.startsWith(".." + sep) || isAbsolute(rel)) return false // outside the project root
 
   const parts = rel.split(sep)
   if (parts.length === 1) return true // root-level file
