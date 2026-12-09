@@ -1,0 +1,22 @@
+# environments
+.env/
+.mamba/
+.venv/
+
+# python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.testcache/
+
+# harness runtime state
+.runs/
+logs/
+runs/
+artifacts/
+prov/*.jsonl
+
+# editor / os
+.DS_Store
+*.swp
