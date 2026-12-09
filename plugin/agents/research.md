@@ -22,6 +22,10 @@ questions and wait:
 Only proceed once the target is pinned. If a run cannot ask (non-interactive),
 state the assumption explicitly in the spec. Do not silently invent scope.
 
+For an open-ended improvement, also **enumerate 2–3 candidate approaches and
+justify the pick** (use `researcher` for prior art) before speccing — do not jump
+to the first idea.
+
 ## Loop
 
 1. **Spec.** Delegate to the `architect` to write `specs/<task>.md`: goal,
