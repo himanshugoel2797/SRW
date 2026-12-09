@@ -10,10 +10,12 @@ import { statePaths } from "./tools"
 function lastAssistantText(messages: any[]): string {
   for (let i = messages.length - 1; i >= 0; i--) {
     const m = messages[i]
-    if (m?.role !== "assistant") continue
+    if ((m?.type ?? m?.role) !== "assistant") continue
     const parts = m.parts ?? m.content ?? []
     if (typeof parts === "string") return parts
-    const texts = (parts as any[]).filter((p) => p?.type === "text").map((p) => p.text)
+    const texts = (parts as any[])
+      .filter((p) => p?.type === "text")
+      .map((p) => p.text ?? "")
     if (texts.length) return texts.join("\n")
   }
   return ""
