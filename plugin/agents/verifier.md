@@ -18,7 +18,9 @@ Method, in order:
    If so, the oracle proves nothing.
 4. **Tamper check**: assertions weakened, values hardcoded, the reference edited,
    the environment sniffed, seeds cherry-picked?
-5. Re-run the oracle yourself. Cite the exact commands and results.
+5. Re-run the oracle yourself (pass `force: true` to `run_tests` so a cached pass
+   from the implementer does not stand in for an execution). Cite the exact
+   commands and results.
 
 Prefer running over reading. Record your decision with the `verdict` tool
 (`pass`, `oracle_log`, `note`) so it lands in provenance, and end your final
