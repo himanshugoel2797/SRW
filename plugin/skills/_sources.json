@@ -1,0 +1,31 @@
+{
+  "generated": "2026-12-08",
+  "source": {
+    "repo": "https://github.com/ochubar/SRW",
+    "tag": "4.2.1",
+    "commit": "3c38a0d6b6d72c3df24e48ec2e0882b88920bf09",
+    "srwpy_version": "4.2.1"
+  },
+  "skills": [
+    {
+      "id": "srw-api",
+      "files": ["srw-api/SKILL.md", "srw-api/reference.md"],
+      "derived_from": ["env/python/srwpy/srwlib.py", "env/python/srwpy/srwl_bl.py", "env/python/srwpy/srwl_uti_*.py"]
+    },
+    {
+      "id": "srw-scripting",
+      "files": ["srw-scripting/SKILL.md", "srw-scripting/reference.md"],
+      "derived_from": ["env/python/srwpy/examples/SRWLIB_Example*.py", "env/python/srwpy/srwlib.py"]
+    },
+    {
+      "id": "srw-conventions",
+      "files": ["srw-conventions/SKILL.md"],
+      "derived_from": ["cpp/src/**", "env/python/srwpy/**", "cpp/cmake/**", "cpp/gcc/Makefile"]
+    },
+    {
+      "id": "srw-build",
+      "files": ["srw-build/SKILL.md"],
+      "derived_from": ["CMakeLists.txt", "env/python/setup.py", "README.md", ".github/workflows"]
+    }
+  ]
+}

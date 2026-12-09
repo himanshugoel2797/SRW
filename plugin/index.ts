@@ -12,6 +12,7 @@ import { Plugin } from "@opencode/plugin"
 
 import { DEFAULT_RESEARCH_TOML, findMarker, loadConfig } from "./config"
 import { registerHooks } from "./hooks"
+import { registerStatusCommand } from "./maintenance"
 import { registerCommands } from "./pursue"
 import { registerTools } from "./tools"
 
@@ -115,6 +116,7 @@ export default Plugin.define({
     // Always-on: guides + bootstrap command.
     await registerSkills(ctx)
     registerInitCommand(ctx)
+    registerStatusCommand(ctx, HERE)
 
     // Gated: full harness only in research projects.
     const marker = findMarker(ctx.location.directory)

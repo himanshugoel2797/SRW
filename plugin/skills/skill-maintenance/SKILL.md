@@ -1,0 +1,51 @@
+---
+name: Skill Maintenance
+description: How and when to re-derive the SRW-derived skills (srw-api, srw-scripting, srw-conventions, srw-build) from the SRW source.
+---
+
+The SRW-derived skills are **generated from the SRW source at a pinned ref**, not
+written from memory. When SRW changes, re-derive them. Provenance lives in
+`plugin/skills/_sources.json`; check it with `/skills-status`.
+
+## When to update
+
+- `srwpy` version changes (or the SRW repo moves past the recorded commit/tag).
+- An SRW API/convention change affects guidance (new element, renamed helper,
+  build-system change).
+- `/skills-status` warns of drift.
+
+## Procedure
+
+1. Read `plugin/skills/_sources.json` for the pinned `source` and the skill list.
+2. Clone the SRW repo at the target ref (shallow is fine):
+   `git clone --depth 1 --branch <tag> https://github.com/ochubar/SRW /tmp/srw_repo`
+   (or check out the recorded/desired commit).
+3. Re-derive each skill with a subagent using the prompts below. Require
+   `file:line` citations and forbid invention.
+4. Diff the regenerated content against the current skill; apply changes.
+5. Bump `_sources.json` (`source.tag`, `source.commit`, `source.srwpy_version`,
+   `generated`).
+6. Commit: `chore(skills): re-derive SRW skills from <ref>`.
+
+## Extraction prompts (reproducible)
+
+- **srw-api** — "Enumerate the public Python API of srwpy from `srwlib.py`,
+  `srwl_bl.py`, `srwl_uti_*.py`, `uti_*.py`: classes (+methods), `srwl.*` C-bound
+  functions, helpers; grouped by purpose, with signatures and one-line purposes,
+  `file:line` refs, no invented signatures."
+- **srw-scripting** — "From `examples/SRWLIB_Example*.py` and `srwlib.py`, produce
+  an idiomatic scripting guide: import conventions, canonical ordering, units,
+  `arPrecPar`, mesh/sampling, idioms, pitfalls; quote short snippets with refs."
+- **srw-conventions** — "From `cpp/` and `env/python/srwpy/`, produce a coding
+  conventions guide: naming, layout, formatting, precision, error codes, the
+  add-an-element checklist, build toggles; cite refs."
+- **srw-build** — "From the build files and CI, produce a build/test guide:
+  CMake/Makefile/setup.py, CUDA vs OpenMP exclusivity, `CMAKE_ARGS`, `make` vs
+  `make all`, wheel vs source; cite refs."
+
+## Rules
+
+- Derived content must cite the source; never invent APIs or signatures.
+- Keep the pinned ref explicit; the skills are only as current as that ref.
+- Do not edit generated skills by hand without also updating `_sources.json`,
+  or the next re-derivation will clobber the change.
