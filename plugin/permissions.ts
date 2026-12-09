@@ -45,7 +45,9 @@ export function registerCompletionGate(ctx: any, cfg: ResearchConfig) {
         }
         const sid = d.sessionID
         if (!sid || !primary.has(sid) || reminded.has(sid)) continue
-        const recs = provRecords(cfg).filter((r) => r.session === sid)
+        // The verdict is written by the verifier *subagent* (its own session), and
+        // runs are done by subagents too — so judge the project, not this session.
+        const recs = provRecords(cfg)
         const worked = recs.some((r) => r.kind === "run" || r.kind === "run_tests")
         const passed = recs.some((r) => r.kind === "verdict" && r.pass === true)
         if (!worked || passed) continue
