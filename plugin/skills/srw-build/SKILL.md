@@ -4,7 +4,19 @@ description: How to build and test SRW (Synchrotron Radiation Workshop) safely f
 ---
 
 SRW (github.com/ochubar/SRW) is C++/CUDA with hand-written CPython C-API bindings
-(`srwlpy`). Gotchas that matter:
+(`srwlpy`).
+
+## Build (from the docs)
+
+- Full build incl. bundled FFTW: `make all`; OpenMP: `make all MODE=omp`.
+- Default `make` links against system FFTW; the Python extension lands in
+  `env/python/srwpy`.
+- CMake (C lib + C client): `cmake -S . -B build -DBUILD_CLIENT_C=ON -DUSE_CUDA=OFF`
+  then `cmake --build build --parallel` (add `-DUSE_OPENMP=ON` for OpenMP).
+- Python client: `CMAKE_ARGS="-DUSE_CUDA=OFF" python -m pip install ./env/python`
+  (prefix `MODE=omp` for OpenMP).
+
+Gotchas that matter:
 
 - **PyPI wheels are CPU-only.** GPU needs a source build.
 - `USE_OPENMP` and `USE_CUDA` are **mutually exclusive**, and `MODE` is
