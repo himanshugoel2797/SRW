@@ -1,0 +1,46 @@
+import { expect, test } from "bun:test"
+import { mkdtempSync, readFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+
+import type { ResearchConfig } from "./config"
+import { registerTools, statePaths } from "./tools"
+
+function setup(root: string) {
+  const tools: Record<string, any> = {}
+  const ctx = {
+    tool: { transform: (f: Function) => f({ add: (t: any) => (tools[t.name] = t) }) },
+    permission: { assert: async () => {} },
+  }
+  const cfg = {
+    root,
+    paths: { writeRoots: [], roleWriteRoots: {}, stateDir: ".research" },
+    limits: { runGateSeconds: 60 },
+    env: { python: "python3", test: ["true"] },
+  } as unknown as ResearchConfig
+  registerTools(ctx, cfg)
+  return { tools, cfg }
+}
+
+const c = (agent = "verifier") => ({ sessionID: "ses_test", agent, messageID: "m", id: "i" })
+
+test("record and verdict append provenance with a tree_hash", async () => {
+  const root = mkdtempSync(join(tmpdir(), "rh-tools-"))
+  const { tools, cfg } = setup(root)
+  await tools.record.execute({ kind: "spec", outputs: ["specs/x.md"] }, c("architect"))
+  await tools.verdict.execute({ pass: true, note: "ok" }, c())
+  const lines = readFileSync(statePaths(cfg).provPath, "utf8").trim().split("\n").map((l) => JSON.parse(l))
+  expect(lines.length).toBe(2)
+  expect(lines[0].kind).toBe("spec")
+  expect(lines[0].tree_hash).toBeDefined()
+  expect(lines[1].kind).toBe("verdict")
+  expect(lines[1].pass).toBe(true)
+})
+
+test("log reads a captured file", async () => {
+  const root = mkdtempSync(join(tmpdir(), "rh-log-"))
+  const { tools, cfg } = setup(root)
+  await tools.record.execute({ kind: "note", note: "hello" }, c())
+  const out = await tools.log.execute({ path: statePaths(cfg).provPath, grep: "hello" })
+  expect(String(out.content)).toContain("hello")
+})
