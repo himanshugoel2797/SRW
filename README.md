@@ -139,6 +139,7 @@ permissions, a `steps` cap, and a per-role model):
 
 | Agent | Writes | Purpose |
 |---|---|---|
+| `explore` | no | built-in: fast read-only codebase exploration (recon) |
 | `architect` | specs | writes the contract (spec + fixture + reference + tolerances) |
 | `oracle` | tests | builds the grounded verification (fixture → reference → comparison + properties) |
 | `researcher` | no | literature/web, cited summary |

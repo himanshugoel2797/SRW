@@ -12,10 +12,10 @@ still run quick probes with `run`/`shell`).
 ## 0. Reconnoitre, then pin the scope
 
 Do not spec before you have looked. First get oriented — the way a researcher
-does: read the relevant code, the **existing examples/machinery** the work must
-fit, and the prior art (`researcher`); run a quick, dirty probe; form a rough
-expectation of the answer and its order of magnitude. This is where the fixture
-comes from.
+does: read the relevant code and the **existing examples/machinery** the work must
+fit (delegate a fresh-context sweep to `explore`); read the prior art
+(`researcher`); run a quick, dirty probe; form a rough expectation of the answer
+and its order of magnitude. This is where the fixture comes from.
 
 Then, if the task is open-ended ("improve X"), use the `question` tool to ask 2–4
 concrete questions and wait:

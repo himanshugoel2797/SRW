@@ -13,8 +13,9 @@ spec → implement → validate → falsify → verify → write up.**
 ## 0. Reconnoitre, then pin the scope
 
 Look before you spec: read the relevant code and the **existing examples/machinery**
-the work must fit; read the prior art (`researcher`); run a quick dirty probe; form
-a rough expectation of the answer. The fixture comes from here.
+the work must fit (delegate a fresh-context sweep to `explore`); read the prior art
+(`researcher`); run a quick dirty probe; form a rough expectation of the answer. The
+fixture comes from here.
 
 Then, if the task is open-ended ("improve X"), ask the user 2–4 concrete questions
 (`question` tool) before speccing: what kind of improvement? what must not change?

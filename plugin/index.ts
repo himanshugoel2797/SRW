@@ -36,7 +36,8 @@ const ALLOW: Record<string, string[]> = {
 }
 
 // The only subagents the orchestrator may spawn (an explicit allowlist, not `*`).
-const SPAWNABLE = ["architect", "oracle", "implementer", "verifier", "researcher", "physics-critic", "drafter"]
+// `explore` is the built-in read-only codebase explorer (fresh-context recon).
+const SPAWNABLE = ["explore", "architect", "oracle", "implementer", "verifier", "researcher", "physics-critic", "drafter"]
 
 function permissionsFor(id: string) {
   const rules: Array<{ action: string; resource: string; effect: "allow" | "deny" }> = [
