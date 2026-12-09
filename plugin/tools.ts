@@ -5,6 +5,7 @@ import { dirname, join, resolve } from "node:path"
 
 import type { ResearchConfig } from "./config"
 import { ensureGitIdentity, execCapture, headLines, readLog, tailLines, treeHash } from "./exec"
+import { RESEARCH_AGENTS } from "./hooks"
 
 interface CacheEntry {
   status: string
@@ -51,7 +52,8 @@ export function registerTools(ctx: any, cfg: ResearchConfig) {
   // Lazily ensure a repo + identity on first tool use, so a `build`/`plan` session
   // that never calls a harness tool does not get a git repo created for it.
   let gitReady = false
-  const readyGit = () => {
+  const readyGit = (context: any) => {
+    if (!context?.agent || !RESEARCH_AGENTS.has(context.agent)) return
     if (!gitReady) {
       gitReady = true
       ensureGitIdentity(cfg.root, cfg.paths.stateDir)
@@ -76,7 +78,7 @@ export function registerTools(ctx: any, cfg: ResearchConfig) {
         additionalProperties: false,
       },
       execute: async (input: any, context: any) => {
-        readyGit()
+        readyGit(context)
         const argv = [String(input.command), ...((input.args as string[]) ?? [])]
         const cwd = input.cwd ? resolve(cfg.root, input.cwd) : cfg.root
         const timeoutMs = timeoutMsOf(input.timeout_s, defaultTimeoutS)
@@ -157,7 +159,7 @@ export function registerTools(ctx: any, cfg: ResearchConfig) {
         additionalProperties: false,
       },
       execute: async (input: any, context: any) => {
-        readyGit()
+        readyGit(context)
         const paths = (input.paths as string[]) ?? []
         const argv = [...cfg.env.test, ...paths]
         const key = treeHash(cfg.root, paths.length ? paths : undefined) + "|" + JSON.stringify(argv)
@@ -250,7 +252,7 @@ export function registerTools(ctx: any, cfg: ResearchConfig) {
         additionalProperties: false,
       },
       execute: async (input: any, context: any) => {
-        readyGit()
+        readyGit(context)
         const rec = {
           ts: new Date().toISOString(),
           kind: "verdict",
@@ -283,7 +285,7 @@ export function registerTools(ctx: any, cfg: ResearchConfig) {
         additionalProperties: false,
       },
       execute: async (input: any, context: any) => {
-        readyGit()
+        readyGit(context)
         const rec = {
           ts: new Date().toISOString(),
           session: context.sessionID,

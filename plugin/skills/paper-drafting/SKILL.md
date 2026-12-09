@@ -6,11 +6,12 @@ description: What an internal write-up must contain, and how to keep claims hone
 Internal drafts are for humans to read, not for submission. Still, every claim
 must trace to evidence.
 
-Minimum artifact set:
-- Equations: the model, the algorithm, error/metric definitions.
-- Figures generated from runs: mode intensity **and** phase, coherence decay
-  μ(Δx)/μ(Δy), error-vs-rank, eigenvalue spectrum (log), convergence, timing.
-- Tables: error vs reference, runtime and peak memory vs baseline, hardware.
+Minimum artifact set (adapt to the domain):
+- The model / algorithm / design, and the metric or error definitions.
+- Figures generated from runs (e.g. behaviour vs a knob, error vs cost, before/after,
+  convergence, timing). Physics example: mode intensity and phase, coherence decay,
+  error-vs-rank, eigenvalue spectrum (log).
+- Tables: result vs reference, runtime and peak memory vs baseline, hardware.
 - A one-command repro entrypoint and pinned environment.
 
 Honesty rules:

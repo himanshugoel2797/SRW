@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { mkdtempSync } from "node:fs"
+import { mkdtempSync, symlinkSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
@@ -52,4 +52,16 @@ test("a project under the temp dir still respects write_roots", () => {
   expect(allow(join(root, "src", "x.py"))).toBe(true)
   expect(allow(join(root, "vendor", "x.py"))).toBe(false) // not swallowed by the temp rule
   expect(allow(join(tmpdir(), "elsewhere.txt"))).toBe(true)
+})
+
+test("canonicalises absolute paths and .. (no lexical escape)", () => {
+  expect(isWithinWriteRoots("/proj", [], ".research", "/tmp/../etc/passwd")).toBe(false)
+  expect(isWithinWriteRoots("/proj", [], ".research", "/proj/.research/../x")).toBe(true)
+})
+
+test("a symlink out of the project is not treated as inside", () => {
+  const root = mkdtempSync(join(tmpdir(), "rh-sym-"))
+  const outside = mkdtempSync(join(process.env.HOME ?? "/root", "rh-out-")) // not under /tmp
+  symlinkSync(outside, join(root, "link"))
+  expect(isWithinWriteRoots(root, [], ".research", join(root, "link", "x"))).toBe(false)
 })

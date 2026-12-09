@@ -4,8 +4,9 @@ description: How to search and cite literature (journals, preprints, DOI/BibTeX)
 ---
 
 Sources, in preference order:
-- arXiv, journal pages (J. Synchrotron Rad., Optics Express, JOSA A, PRAB),
-  SPIE/OSTI/BNL preprints, official docs and repos.
+- Official docs and repos first; then primary literature (papers, preprints) and
+  standards. Domain examples: arXiv, journal pages, SPIE/OSTI/BNL, but pick the
+  venues your field actually uses.
 - Google Scholar / general web for discovery; verify against primary sources.
 
 Method:

@@ -36,3 +36,19 @@ test("treeHash changes when an untracked file's content changes", () => {
   const h2 = treeHash(root)
   expect(h2).not.toBe(h1) // the bug: `git diff HEAD` ignored untracked contents
 })
+
+test("treeHash handles an untracked file with a space in its name", () => {
+  const root = mkdtempSync(join(tmpdir(), "rh-hash2-"))
+  const g = (a: string) => Bun.spawnSync(["git", "-C", root, ...a.split(" ")])
+  g("init -q")
+  g("config user.email a@b")
+  g("config user.name t")
+  writeFileSync(join(root, "a.txt"), "1")
+  g("add -A")
+  g("commit -qm x")
+
+  writeFileSync(join(root, "my file.txt"), "1")
+  const h1 = treeHash(root)
+  writeFileSync(join(root, "my file.txt"), "2")
+  expect(treeHash(root)).not.toBe(h1) // porcelain quotes it; must read the real name
+})

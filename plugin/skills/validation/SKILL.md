@@ -3,17 +3,18 @@ name: Validation
 description: How to make results convincing to a domain expert — general, strongest-first.
 ---
 
-A passing run is not proof. Validate in this order, strongest first:
+A passing run is not proof. Validate in this order, strongest first (adapt to the
+domain — a web app uses unit/e2e/contract/security checks, not convergence):
 
 1. **Analytic ground truth** — compare to a closed form where one exists.
 2. **Exact-vs-approximate** — for numerical methods, compare against an exact
    reference on small cases, across multiple seeds (report mean ± std).
 3. **Convergence** — refine the discretisation / sample size and show the
    observable converges.
-4. **Invariants** — conservation laws, symmetries, known bounds.
+4. **Invariants** — conservation laws, symmetries, known bounds, schema/contract.
 5. **Parity** — across implementations (CPU vs GPU, single vs double precision,
    independent codes).
 6. **Cost** — wall-clock and peak memory against a baseline, with hardware stated.
 
-Report curves (observable vs the refinement knob), not single numbers. State the
-tolerance and why it is acceptable.
+Report curves (observable vs the refinement knob) where meaningful, not single
+numbers. State the tolerance and why it is acceptable.

@@ -21,8 +21,9 @@ apply:
   `shell` command is flagged.
 - **Subagents are restricted and budgeted**, and a **verifier that cannot edit**
   decides "done".
-- **Git repo/identity ensured on first tool use** and **provenance records** for
-  every run (command, cwd, exit code, duration, log path, tree hash).
+- **Git repo/identity ensured on first harness tool use** (research agents only)
+  and **provenance records** for every run (command, cwd, exit code, duration, log
+  path, tree hash).
 - **Everything is reproducible**: code hash (tree hash), params, logs, outputs.
 
 ## How it works
@@ -61,9 +62,9 @@ Switch to the **`research` agent**, then describe the task. It reconnoitres firs
 method and delegates: **spec + fixture + trusted reference → independent implement
 → oracle (grounded numbers) → falsify → verify → write up.**
 
-Subagents run as **visible child sessions** and report back. The `verifier` is
-read-only, records a `verdict`, and ends with `VERDICT: PASS/FAIL`; only a recorded
-PASS is done.
+Subagents run as **visible child sessions** and report back. The `verifier` cannot
+edit files (no edit tools), records a `verdict`, and ends with `VERDICT: PASS/FAIL`;
+only a recorded PASS is done.
 
 **The one thing to get right:** name the **oracle** (the machine-checkable ground
 truth — an existing implementation, a real tool, a test). If you don't, the
@@ -173,6 +174,11 @@ verifier. A `permission.asked` auto-approver keeps non-interactive **research**
 subagents unblocked (`limits.auto_approve`), scoped so `build`/`plan` is untouched.
 `run`/`run_tests` are capped by `limits.run_gate_seconds` (override with
 `timeout_s`), so a hung command cannot hang the task.
+
+**Honest scope:** the write-scope and spec gates check the `edit`/`write` tools.
+`run`/`shell` execute arbitrary programs, which can write anywhere the OS allows —
+so the gates are a strong default, not a sandbox. Destructive ops are `ask`, but
+the auto-approver approves them in non-interactive runs (a flag, not a human).
 
 ## Configuration
 

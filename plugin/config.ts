@@ -24,7 +24,8 @@ export interface ResearchConfig {
 }
 
 // Empty = no assumed directory layout: any path inside the project root is
-// writable. Non-empty = an extra allowlist (top-level names, or absolute paths).
+// writable. Non-empty = restrict in-root writes to these top-level names, and
+// allow absolute external trees.
 const DEFAULT_WRITE_ROOTS: string[] = []
 
 const DEFAULT_STEPS: Record<string, number> = {

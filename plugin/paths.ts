@@ -1,14 +1,31 @@
 // Write-scope predicate: which paths may a restricted agent edit?
 //
 // General by default — no assumed directory layout. A restricted agent may edit
-// anywhere inside the project root, plus the harness state dir and the OS temp
-// dir. `write_roots` is an *extra* allowlist for the rare case where a task must
-// reach outside the project (e.g. an editable package checked out elsewhere).
+// anywhere inside the project root, plus the OS temp dir. When `write_roots` is
+// non-empty it *restricts* in-root writes to those top-level names, and may add
+// absolute external trees.
 
+import { realpathSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { isAbsolute, relative, resolve, sep } from "node:path"
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path"
 
-/** True when `child` is `parent` or lies under it (both absolute). */
+/** Absolute, symlink-resolved path — resolving the nearest existing ancestor. */
+function canonical(p: string): string {
+  let abs = resolve(p)
+  const tail: string[] = []
+  for (;;) {
+    try {
+      return tail.length ? join(realpathSync(abs), ...tail.reverse()) : realpathSync(abs)
+    } catch {
+      const parent = dirname(abs)
+      if (parent === abs) return resolve(p)
+      tail.push(basename(abs))
+      abs = parent
+    }
+  }
+}
+
+/** True when `child` is `parent` or lies under it (both canonical/absolute). */
 function isUnder(parent: string, child: string): boolean {
   if (child === parent) return true
   return child.startsWith(parent.endsWith(sep) ? parent : parent + sep)
@@ -17,12 +34,11 @@ function isUnder(parent: string, child: string): boolean {
 /**
  * True when `p` is an acceptable edit target for a restricted agent:
  * - any path inside the project root (any depth — no directory layout assumed),
- *   subject to `writeRoots` when non-empty;
+ *   restricted to `writeRoots` when that is non-empty;
  * - outside the project: the OS temp dir or an absolute `write_roots` entry.
  *
- * The harness state dir is **excluded** (the harness writes logs/cache/provenance
- * there, so agents editing it could tamper with evidence). An empty path is
- * allowed.
+ * The harness state dir is **excluded** (harness-owned). Paths are canonicalised
+ * (realpath) so `..` and symlinks cannot escape. An empty path is allowed.
  */
 export function isWithinWriteRoots(
   root: string,
@@ -31,12 +47,13 @@ export function isWithinWriteRoots(
   p: string,
 ): boolean {
   if (!p) return true
-  const abs = isAbsolute(p) ? p : resolve(root, p)
+  const R = canonical(root)
+  const abs = canonical(resolve(root, p))
 
-  if (isUnder(resolve(root, stateDir), abs)) return false // harness-owned
+  if (isUnder(canonical(resolve(root, stateDir)), abs)) return false // harness-owned
 
-  const rel = relative(root, abs)
-  const insideRoot = rel === "" || (!rel.startsWith(".." + sep) && rel !== ".." && !isAbsolute(rel))
+  const rel = relative(R, abs)
+  const insideRoot = rel === "" || (rel !== ".." && !rel.startsWith(".." + sep) && !isAbsolute(rel))
   if (insideRoot) {
     const parts = rel.split(sep)
     if (parts.length === 1) return true // root-level file
@@ -44,9 +61,9 @@ export function isWithinWriteRoots(
     return writeRoots.includes(parts[0])
   }
 
-  if (isUnder(tmpdir(), abs)) return true
+  if (isUnder(canonical(tmpdir()), abs)) return true
   for (const r of writeRoots) {
-    if (isAbsolute(r) && isUnder(resolve(r), abs)) return true
+    if (isAbsolute(r) && isUnder(canonical(r), abs)) return true
   }
   return false
 }

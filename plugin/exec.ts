@@ -86,7 +86,8 @@ export function readLog(
 export function git(root: string, args: string[]): { code: number; out: string } {
   try {
     const p = Bun.spawnSync(["git", "-C", root, ...args], { stdout: "pipe", stderr: "pipe" })
-    return { code: p.exitCode ?? 0, out: (p.stdout ?? "").toString() }
+    // exitCode is null when killed by a signal; do not treat that as success.
+    return { code: p.exitCode ?? 127, out: (p.stdout ?? "").toString() }
   } catch {
     return { code: 127, out: "" }
   }
@@ -142,7 +143,8 @@ export function ensureGitIdentity(root: string, stateDir: string): void {
 export function treeHash(root: string, paths?: string[]): string {
   const h = createHash("sha256")
   h.update(git(root, ["rev-parse", "HEAD"]).out)
-  const statusArgs = ["status", "--porcelain", "--untracked-files=all"]
+  // NUL-delimited so paths with spaces/quotes/unicode are exact.
+  const statusArgs = ["status", "--porcelain", "--untracked-files=all", "-z"]
   const diffArgs = ["diff", "HEAD"]
   if (paths && paths.length) {
     statusArgs.push("--", ...paths)
@@ -153,9 +155,9 @@ export function treeHash(root: string, paths?: string[]): string {
   h.update(git(root, diffArgs).out)
   // `git diff HEAD` ignores untracked files; hash their contents too, so editing a
   // brand-new (untracked) source file invalidates the test cache.
-  for (const line of status.split("\n")) {
-    if (!line.startsWith("?? ")) continue
-    const f = line.slice(3).trim()
+  for (const rec of status.split("\0")) {
+    if (!rec.startsWith("?? ")) continue
+    const f = rec.slice(3)
     try {
       h.update(f)
       h.update(readFileSync(join(root, f)))

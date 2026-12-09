@@ -39,7 +39,7 @@ function hasSpec(root: string, stateDir: string, maxDepth = 3): boolean {
         if (skip.has(e.name)) continue
         const spec = inSpecDir || /^specs?$/i.test(e.name)
         if (depth < maxDepth && walk(join(dir, e.name), depth + 1, spec)) return true
-      } else if (e.isFile() && (inSpecDir ? e.name.endsWith(".md") : /(spec|plan|design|contract).*\.md$/i.test(e.name))) {
+      } else if (e.isFile() && (inSpecDir ? e.name.endsWith(".md") : /(spec|plan|design|contract|requirement|rfc).*\.md$/i.test(e.name))) {
         return true
       }
     }
@@ -103,9 +103,9 @@ export function registerHooks(ctx: any, cfg: ResearchConfig) {
 
   // Real exit codes even with pipes (research agents only).
   ctx.shell.hook("create.before", (event: any) => {
-    if (event.agent && !RESEARCH_AGENTS.has(event.agent)) return
+    if (!event.agent || !RESEARCH_AGENTS.has(event.agent)) return
     const cmd = String(event.command ?? "")
-    if (/bash|zsh/.test(event.shell ?? "") && !cmd.trimStart().startsWith("set -o pipefail")) {
+    if (/bash|zsh/.test(event.shell ?? "") && !/^\s*set\s+-o\s+pipefail\b/.test(cmd)) {
       event.command = "set -o pipefail; " + cmd
     }
   })
