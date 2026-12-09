@@ -21,8 +21,8 @@ apply:
   `shell` command is flagged.
 - **Subagents are restricted and budgeted**, and a **verifier that cannot edit**
   decides "done".
-- **Git identity/init ensured** and **provenance records** for every run (command,
-  cwd, exit code, duration, log path, tree hash).
+- **Git repo/identity ensured on first tool use** and **provenance records** for
+  every run (command, cwd, exit code, duration, log path, tree hash).
 - **Everything is reproducible**: code hash (tree hash), params, logs, outputs.
 
 ## How it works
