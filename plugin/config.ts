@@ -63,7 +63,7 @@ function detectTest(root: string, python: string, override?: string[]): string[]
   const has = (f: string) => existsSync(join(root, f))
   if (has("Cargo.toml")) return ["cargo", "test", "--quiet"]
   if (has("go.mod")) return ["go", "test", "./..."]
-  if (has("package.json")) return ["npm", "test", "--silent"]
+  if (has("package.json")) return ["npm", "test", "--silent", "--"]
   if (
     has("pyproject.toml") ||
     has("setup.py") ||

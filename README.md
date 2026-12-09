@@ -98,8 +98,8 @@ Oracle = the reference (correctness) **plus** property checks:
 
 The method *name* is not the oracle; matching ground truth + the property checks
 is. `architect` writes this spec; `implementer` derives; `oracle` builds the
-grounded checks; `verifier` judges (2–3 independent attempts, keep the one that
-passes).
+grounded checks; `physics-critic` demands an independent cross-check; `verifier`
+judges.
 
 ### Example — a small task
 
