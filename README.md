@@ -58,9 +58,11 @@ Then select the **Research** agent (like `build`/`plan`). That's it.
 
 Switch to the **`research` agent**, then describe the task. It reconnoitres first
 (reads the code and examples), and for an open-ended task ("improve X") it will
-**ask a few scope questions** — answer them; it won't guess. Then it runs the
-method and delegates: **spec + fixture + trusted reference → independent implement
-→ oracle (grounded numbers) → falsify → verify → write up.**
+**ask a few scope questions** — answer them; it won't guess. (In a non-interactive
+`opencode run` the questions are auto-cancelled and it states its assumptions
+instead.) Then it runs the method and delegates: **spec + fixture + trusted
+reference → independent implement → oracle (grounded numbers) → falsify → verify →
+write up.**
 
 Subagents run as **visible child sessions** and report back. The `verifier` cannot
 edit files (no edit tools), records a `verdict`, and ends with `VERDICT: PASS/FAIL`;
@@ -192,8 +194,10 @@ No config file. Defaults are built in; override globally via plugin `options` in
       "options": {
         "python": ".env/bin/python",          // else auto-detected, else python3
         "test_command": ["python", "-m", "pytest", "-q"], // else auto-detected
-        "models": { "verifier": "provider/strong-model" },
+        "models": { "verifier": "provider/strong-model" }, // "main" sets the default
+        "subagent_steps": { "implementer": 40 },
         "write_roots": [],                     // [] = any path in the project
+        "role_write_roots": { "oracle": ["tests"] },
         "state_dir": ".research",
         "max_test_runs_per_task": 6,
         "run_gate_seconds": 600,
@@ -210,8 +214,8 @@ No config file. Defaults are built in; override globally via plugin `options` in
 
 Every `run`/`run_tests` appends a record to `.research/prov/runs.jsonl`
 (command, cwd, exit code, timeout flag, duration, log path) and writes a full log
-under `.research/logs/`. The test cache lives in `.research/cache.json`.
-All of it is git-ignored.
+under `.research/logs/`. The test cache lives in `.research/cache.json`. The
+default `.research/` is git-ignored (a custom `state_dir` is your responsibility).
 
 A confined subagent may edit **any path inside the project** (no directory layout
 is assumed); writes outside the project are denied unless they fall under the temp

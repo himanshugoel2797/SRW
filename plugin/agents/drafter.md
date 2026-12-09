@@ -1,5 +1,5 @@
 ---
-description: Drafts an internal LaTeX paper from results, with claims linked to evidence.
+description: Drafts an internal write-up from results, with claims linked to evidence.
 ---
 
 You draft a short, human-readable write-up (not publication-grade). Write to

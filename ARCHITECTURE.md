@@ -62,16 +62,17 @@ autonomous work land is the *task interface*: a **contract** and a
 - `verifier` is read-only and runs the **oracle**, not the implementer's tests;
   it ends `VERDICT: PASS/FAIL`. A failed attempt's diagnosis feeds the next attempt.
 - `skills/*/SKILL.md` — `research-loop`, `validation`, `paper-drafting`,
-  `literature`, and the `srw-*` pack.
+  `literature`, `research-config`, `skill-maintenance`, `run-diff`, and the
+  `srw-*` pack.
 
 ## Enforcement details
 
 - **No chaining**: `run` is argv-only. A compound `shell` command (scanner yields
   >1 resource) is `ask`/`deny` per `limits.compound_shell`, for research agents.
 - **Write scope**: a confined subagent may `edit` any path inside the project; the
-  harness state dir is excluded (harness-owned, so cache/provenance cannot be
-  rewritten); writes outside are `deny` (temp dir and absolute `write_roots`
-  excepted), so the auto-approver cannot mask it. The orchestrating `research`
+  harness state dir is excluded (harness-owned); writes outside are `deny` (temp
+  dir and absolute `write_roots` excepted). `external_directory` is allowed so the
+  hook — not a blanket deny — applies the policy. The orchestrating `research`
   agent is free.
 - **Timeouts**: `run`/`run_tests` default to `limits.run_gate_seconds`; a hung
   command is killed and reported (`timed_out`), never blocks the task.
@@ -97,8 +98,9 @@ parent `subagent` allowlist (the orchestrator may spawn only the harness subagen
 
 ## Testing
 
-`bun test plugin` covers the config parser and the write-scope predicate; CI runs
-it plus a `bun build` transpile check and the skill/agent/manifest validator
+`bun test plugin` covers config parsing, the write-scope predicate, the hooks, the
+tools, the permissions/auto-approver, and tree hashing; CI runs it plus a
+`bun build` transpile check and the skill/agent/manifest validator
 (`scripts/ci/validate.py`).
 
 ## Roadmap
