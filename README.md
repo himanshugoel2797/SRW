@@ -1,41 +1,130 @@
 # SRW Research Harness
 
-A marker-gated **OpenCode v2 plugin + subagents + skills** for semi-automated
-synchrotron-radiation / physical-optics research (SRW) and SRW development.
+> A **marker-gated OpenCode v2 plugin** that turns a project into a disciplined,
+> semi-automated research environment for synchrotron-radiation / physical-optics
+> modeling (SRW) and for developing SRW itself.
 
-It enforces, in the harness rather than the prompt, the discipline that models
-reliably ignore: tests are throttled and cached, logs are never lost, shell
-chaining is avoided, subagents are restricted and budgeted, and "done" is
-decided by an independent verifier.
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+![OpenCode v2](https://img.shields.io/badge/opencode-v2-blue)
 
-## Design
+## Why
 
-See [ARCHITECTURE.md](ARCHITECTURE.md). The harness is **global but inert**:
-it activates only where a `research.toml` marker exists, so ordinary OpenCode
-use is unaffected.
+LLM agents ignore discipline that is only written in a prompt. This harness puts
+the discipline **in the harness** instead:
+
+- **Tests are throttled and cached** (content-addressed) — no wasteful re-runs.
+- **Logs are never lost** — full stdout/stderr to disk; the model sees a bounded tail.
+- **No shell chaining by default** — one program per call, real exit codes.
+- **Subagents are restricted and budgeted**, and a **read-only verifier** that
+  cannot tamper decides "done".
+- **Auto git checkpoints** and **provenance records** for every run.
+- **Everything is reproducible**: code hash, params, logs, outputs.
+
+## How it works
+
+The plugin is installed **globally** but is **inert** unless a `research.toml`
+marker exists in the project. Where it does, it registers tools, hooks,
+subagents, skills, and commands scoped to that project. The built-in `build`
+agent and ordinary OpenCode use are unaffected.
+
+## Requirements
+
+- **OpenCode v2** (v2.3+). Not compatible with V1.
+- For SRW work: a Python 3.12 environment with `srwpy` and `pytest`, pointed at
+  by `env.python` in `research.toml`.
 
 ## Install
 
 ```sh
-# plugin is referenced from the global config (already wired):
-#   ~/.config/opencode/opencode.json -> "plugins": ["/path/to/plugin"]
-# then, in any research project, drop a marker:
-cp /path/to/plugin/../research.toml ./research.toml
+# 1. make the plugin available to OpenCode (globally)
+opencode plugin add /path/to/srw-harness/plugin
+#   …or add "/path/to/srw-harness/plugin" to `plugins` in ~/.config/opencode/opencode.jsonc
+
+# 2. in each research project, drop the marker
+cp /path/to/srw-harness/research.toml ./research.toml
+#   …or run  /init  from OpenCode
+
+# 3. edit research.toml (models, paths, limits) — see below
 ```
 
-## Use
+## Quick start
 
 ```
-/pursue <goal>     # loop implementer→verifier until verified
-/study <topic>     # researcher → implementer → verifier
-/verify [aspect]   # independent verification
-/lit <topic>       # literature survey
-/draft             # internal LaTeX draft from results
+/pursue  add scripts/quad.py with roots(a,b,c) and a test; run the tests
+/study   survey the literature on coherent mode decomposition, then run a study
+/verify  check the current changes independently
+/lit     <topic>
+/draft   write an internal LaTeX draft from the results
+/init    create research.toml here
+/skills-status   report provenance / staleness of the SRW-derived skills
 ```
 
-Subagents: `researcher`, `implementer`, `verifier`, `physics-critic`, `drafter`.
+`/pursue` loops an `implementer` subagent → independent `verifier` until the goal
+is verified (or a budget is hit), checkpointing each iteration to git.
 
-## Layout
+## What it adds
+
+**Tools** (plugin): `run` (argv + full log), `log` (grep/tail a captured log),
+`run_tests` (throttled + cached), `record` (provenance).
+
+**Hooks** (enforcement): compound `shell` → ask/deny; destructive ops → ask;
+`pipefail` injection; edit tools hidden from the verifier; auto-provenance.
+A `permission.asked` auto-approver keeps non-interactive subagents unblocked
+(`limits.auto_approve`).
+
+**Subagents** (each with deny-`*`-then-allow permissions, a `steps` cap, and a
+per-role model):
+
+| Agent | Writes | Purpose |
+|---|---|---|
+| `researcher` | no | literature/web, cited summary |
+| `implementer` | yes | makes changes, runs builds/tests |
+| `verifier` | no | independent, read-only verification |
+| `physics-critic` | no | adversarial falsification |
+| `drafter` | docs | internal LaTeX draft |
+
+**Skills**: `research-loop`, `validation`, `paper-drafting`, `literature`,
+`research-config`, `skill-maintenance`, and SRW guides `srw-api`, `srw-scripting`,
+`srw-conventions`, `srw-build`, `srw-analysis`, `run-diff`.
+
+## Configuration (`research.toml`)
+
+```toml
+[models]                # providerID/model per role; "" inherits the session model
+main = ""
+verifier = ""           # a strong model here is worth it
+
+[limits]
+max_test_runs_per_task = 6
+run_gate_seconds = 600
+compound_shell = "ask"  # allow | ask | deny
+auto_approve = true     # auto-approve asks in non-interactive subagents
+max_pursue_iters = 4
+pursue_budget_seconds = 3600
+
+[paths]
+write_roots = ["src", "scripts", "runs", "docs", "tests", "notes"]
+state_dir = ".srw-research"   # logs, cache, provenance
+
+[env]
+python = ".env/bin/python"
+```
+
+## Provenance & logs
+
+Every `run`/`run_tests` appends a record to `.srw-research/prov/runs.jsonl` and
+writes a full log under `.srw-research/logs/`. The test cache lives in
+`.srw-research/cache.json`. All of it is git-ignored.
+
+## SRW skills & maintenance
+
+The `srw-*` skills are **generated from the SRW source at a pinned ref** (see
+`plugin/skills/_sources.json`), with `file:line` citations. `/skills-status`
+reports the recorded ref vs. the installed `srwpy`, and `skill-maintenance`
+documents how to re-derive them. `srw-analysis` and `run-diff` are adapted from
+the MIT-licensed [diffman](https://github.com/himanshugoel2797/diffman).
+
+## Repository layout
 
 ```
 plugin/
@@ -44,16 +133,21 @@ plugin/
   exec.ts         argv exec with full-log capture; git/tree-hash helpers
   tools.ts        run, log, run_tests (cached), record
   hooks.ts        permission/tool/shell hooks (the enforcement)
+  permissions.ts  auto-approver for non-interactive sessions
   pursue.ts       /pursue loop and helper commands
+  maintenance.ts  /skills-status
   agents/*.md     restricted subagents
   skills/*/SKILL.md
 research.toml     marker + config
+scripts/ tests/   small examples (fib, quad, poly)
 ```
+
+## Extending
+
+Add a skill by creating `plugin/skills/<id>/SKILL.md` (frontmatter `name` +
+`description`); it registers automatically. Add a subagent with
+`plugin/agents/<id>.md` and an entry in `ALLOW` in `index.ts`.
 
 ## License
 
 MIT — see [LICENSE](LICENSE).
-
-`plugin/skills/srw-analysis` and `plugin/skills/run-diff` are adapted from the
-MIT-licensed [diffman](https://github.com/himanshugoel2797/diffman) project.
-
