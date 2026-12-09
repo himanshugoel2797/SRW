@@ -30,8 +30,17 @@ function readCache(path: string): Record<string, any> {
   }
 }
 
+/** Append one provenance record; full context so a run is reproducible. */
+function appendProv(provPath: string, rec: Record<string, unknown>): void {
+  try {
+    mkdirSync(dirname(provPath), { recursive: true })
+    appendFileSync(provPath, JSON.stringify(rec) + "\n")
+  } catch {}
+}
+
 export function registerTools(ctx: any, cfg: ResearchConfig) {
   const { logDir, cachePath, provPath } = statePaths(cfg)
+  const defaultTimeoutS = cfg.limits.runGateSeconds > 0 ? cfg.limits.runGateSeconds : undefined
 
   ctx.tool.transform((editor: any) => {
     editor.add({
@@ -44,7 +53,7 @@ export function registerTools(ctx: any, cfg: ResearchConfig) {
           command: { type: "string", description: "Program to execute (argv[0])." },
           args: { type: "array", items: { type: "string" } },
           cwd: { type: "string" },
-          timeout_s: { type: "number" },
+          timeout_s: { type: "number", description: "Wall-clock cap (default: limits.run_gate_seconds)." },
           env: { type: "object", additionalProperties: { type: "string" } },
         },
         required: ["command"],
@@ -52,6 +61,8 @@ export function registerTools(ctx: any, cfg: ResearchConfig) {
       },
       execute: async (input: any, context: any) => {
         const argv = [String(input.command), ...((input.args as string[]) ?? [])]
+        const cwd = input.cwd ? resolve(cfg.root, input.cwd) : cfg.root
+        const timeoutS = input.timeout_s ?? defaultTimeoutS
         await ctx.permission.assert({
           sessionID: context.sessionID,
           agent: context.agent,
@@ -60,10 +71,22 @@ export function registerTools(ctx: any, cfg: ResearchConfig) {
           resources: [String(input.command)],
         })
         const res = await execCapture(argv, {
-          cwd: input.cwd ? resolve(cfg.root, input.cwd) : cfg.root,
+          cwd,
           env: input.env,
-          timeoutMs: input.timeout_s ? Number(input.timeout_s) * 1000 : undefined,
+          timeoutMs: timeoutS ? Number(timeoutS) * 1000 : undefined,
           logDir,
+        })
+        appendProv(provPath, {
+          ts: new Date().toISOString(),
+          kind: "run",
+          agent: context.agent,
+          session: context.sessionID,
+          cwd,
+          argv,
+          exit_code: res.code,
+          timed_out: res.timedOut,
+          duration_s: +(res.durationMs / 1000).toFixed(3),
+          log_path: res.logPath,
         })
         return {
           content: JSON.stringify({
@@ -110,6 +133,7 @@ export function registerTools(ctx: any, cfg: ResearchConfig) {
         properties: {
           paths: { type: "array", items: { type: "string" } },
           force: { type: "boolean" },
+          timeout_s: { type: "number", description: "Wall-clock cap (default: limits.run_gate_seconds)." },
         },
         additionalProperties: false,
       },
@@ -122,7 +146,19 @@ export function registerTools(ctx: any, cfg: ResearchConfig) {
         const prior = cache[key] as CacheEntry | undefined
         const runs = cache.__runs?.[context.sessionID] ?? 0
 
+        const prov = (action: string, extra: Record<string, unknown> = {}) =>
+          appendProv(provPath, {
+            ts: new Date().toISOString(),
+            kind: "run_tests",
+            agent: context.agent,
+            session: context.sessionID,
+            action,
+            argv,
+            ...extra,
+          })
+
         if (!force && prior && prior.status === "pass") {
+          prov("cached_pass", { log_path: prior.logPath })
           return {
             content: JSON.stringify({
               action: "cached_pass",
@@ -133,6 +169,7 @@ export function registerTools(ctx: any, cfg: ResearchConfig) {
           }
         }
         if (!force && runs >= cfg.limits.maxTestRunsPerTask) {
+          prov("throttled", { log_path: prior?.logPath })
           return {
             content: JSON.stringify({
               action: "throttled",
@@ -149,17 +186,30 @@ export function registerTools(ctx: any, cfg: ResearchConfig) {
           action: "run_tests",
           resources: ["pytest"],
         })
-        const res = await execCapture(argv, { cwd: cfg.root, logDir })
+        const timeoutS = input.timeout_s ?? defaultTimeoutS
+        const res = await execCapture(argv, {
+          cwd: cfg.root,
+          timeoutMs: timeoutS ? Number(timeoutS) * 1000 : undefined,
+          logDir,
+        })
         const status = res.code === 0 ? "pass" : "fail"
         cache[key] = { status, logPath: res.logPath, finished: Date.now() }
         cache.__runs = { ...(cache.__runs ?? {}), [context.sessionID]: runs + 1 }
         mkdirSync(dirname(cachePath), { recursive: true })
         writeFileSync(cachePath, JSON.stringify(cache))
+        prov("run", {
+          status,
+          exit_code: res.code,
+          timed_out: res.timedOut,
+          duration_s: +(res.durationMs / 1000).toFixed(3),
+          log_path: res.logPath,
+        })
         return {
           content: JSON.stringify({
             action: "run",
             status,
             exit_code: res.code,
+            timed_out: res.timedOut,
             log_path: res.logPath,
             tail: tailLines(res.text, 60),
           }),

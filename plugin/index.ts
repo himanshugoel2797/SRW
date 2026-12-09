@@ -1,9 +1,10 @@
 // Research harness plugin — global but inert without a `research.toml` marker.
 //
-// Skills and the `/init` command are always registered (so the marker can be
-// created, and the SRW guides are available). Tools, hooks, commands, and the
-// restricted subagents register only when a marker is found, so ordinary
-// OpenCode use is unaffected.
+// Outside a research project only the bootstrap surface loads: the
+// `research-config` skill (so the marker can be created) and the `/init`
+// command. With a marker present, the tools, hooks, commands, restricted
+// subagents, and all skills register, scoped to that project. Ordinary OpenCode
+// use is unaffected.
 
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
@@ -13,7 +14,7 @@ import { Plugin } from "@opencode/plugin"
 import { DEFAULT_RESEARCH_TOML, findMarker, loadConfig } from "./config"
 import { ensureGitIdentity } from "./exec"
 import { registerHooks } from "./hooks"
-import { registerStatusCommand } from "./maintenance"
+import { registerDoctorCommand, registerStatusCommand } from "./maintenance"
 import { registerAutoApprover } from "./permissions"
 import { registerCommands } from "./pursue"
 import { registerTools } from "./tools"
@@ -131,6 +132,7 @@ export default Plugin.define({
     registerStatusCommand(ctx, HERE)
     const cfg = loadConfig(marker)
     ensureGitIdentity(cfg.root)
+    registerDoctorCommand(ctx, cfg, HERE)
 
     registerTools(ctx, cfg)
     registerHooks(ctx, cfg)

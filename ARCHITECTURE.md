@@ -29,10 +29,12 @@ scoping rides on per-agent `permissions`.
 - `exec.ts` — argv exec via `Bun.spawn`; writes the complete stdout+stderr to
   `state_dir/logs/<id>.log`; returns exit code + head/tail + log_path. Also
   `git`/`treeHash` helpers.
-- `tools.ts` — `run`, `log`, `run_tests`, `record`.
-- `hooks.ts` — `permission.evaluate` (deny/ask), `shell.create.before`
-  (pipefail), `session.context` (hide edit tools from verifier),
-  `tool.execute.after` (auto-provenance).
+- `paths.ts` — write-scope predicate backing `paths.write_roots` enforcement.
+- `tools.ts` — `run`, `log`, `run_tests`, `record`; appends rich provenance
+  (argv, cwd, exit code, timeout, duration, log path) for every execution.
+- `hooks.ts` — `permission.evaluate` (deny/ask: compound shell, destructive ops,
+  subagent writes outside write roots), `shell.create.before` (pipefail),
+  `session.context` (hide edit tools from verifier).
 - `pursue.ts` — `/pursue` (implement→verify loop), `/verify`, `/study`, `/draft`,
   `/lit`.
 - `agents/*.md` — `researcher`, `implementer`, `verifier`, `physics-critic`,
@@ -44,8 +46,15 @@ scoping rides on per-agent `permissions`.
 
 - **No chaining**: `run` is argv-only. A compound `shell` command (scanner yields
   >1 resource) is `ask`/`deny` per `limits.compound_shell`, for research agents.
+- **Write scope**: restricted subagents may only `edit` under `paths.write_roots`
+  (root-level files and the state dir excepted); `deny`, so the auto-approver
+  cannot mask it.
+- **Timeouts**: `run`/`run_tests` default to `limits.run_gate_seconds`; a hung
+  command is killed and reported (`timed_out`), never blocks the task.
 - **Log preservation**: full logs on disk; the model sees a bounded tail; `log`
   inspects without re-running.
+- **Provenance**: every `run`/`run_tests` appends argv, cwd, exit code, timeout
+  flag, duration, and log path to `state_dir/prov/runs.jsonl`.
 - **Test throttle**: `run_tests` keys on `git tree hash + argv`; reruns only on
   change/failure; hard per-session cap; `force` bypass.
 - **Destructive/long ops**: `permission.evaluate` sets `ask`.
@@ -57,6 +66,12 @@ scoping rides on per-agent `permissions`.
 Per-agent `permissions` (hard deny) · `steps` caps · per-agent `model` · parent
 `subagent` allowlist · `experimental.subagent_depth` · plugin `permission.assert`
 on custom tools · `skill` permission · (later) worktree isolation.
+
+## Testing
+
+`bun test plugin` covers the config parser and the write-scope predicate; CI runs
+it plus a `bun build` transpile check and the skill/agent/manifest validator
+(`scripts/ci/validate.py`).
 
 ## Roadmap
 

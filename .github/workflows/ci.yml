@@ -17,6 +17,9 @@ jobs:
         with:
           bun-version: latest
 
+      - name: Unit-test the plugin helpers
+        run: bun test plugin
+
       - name: Transpile the plugin (syntax/resolve check)
         run: |
           bun build plugin/index.ts --target=bun --external '@opencode/plugin' \

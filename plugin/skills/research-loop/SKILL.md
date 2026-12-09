@@ -18,8 +18,10 @@ Use `/pursue <goal>` to run implement→verify on a loop until verified, and
 
 - `run` is argv-only; no `&&`/`|` (a compound `shell` command asks first).
 - `run_tests` is cached by input hash and throttled — it refuses unchanged re-runs.
+- `run`/`run_tests` are time-capped (`limits.run_gate_seconds`); a hung command is killed.
 - Logs are always kept in full; inspect with `log`, don't re-run.
-- Provenance records are appended automatically for `run`/`run_tests`.
+- Provenance (argv, exit code, duration, log path) is appended for `run`/`run_tests`.
+- Subagent edits are confined to `paths.write_roots`; a write elsewhere is denied.
 
 ## Rules of thumb
 

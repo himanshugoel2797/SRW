@@ -1,10 +1,7 @@
 // Enforcement hooks. Everything the model cannot self-apply lives here.
 
-import { appendFileSync, mkdirSync } from "node:fs"
-import { dirname } from "node:path"
-
 import type { ResearchConfig } from "./config"
-import { statePaths } from "./tools"
+import { isWithinWriteRoots, writeScopeHint } from "./paths"
 
 export const RESEARCH_AGENTS = new Set([
   "researcher",
@@ -23,14 +20,25 @@ const DESTRUCTIVE = [
 ]
 
 export function registerHooks(ctx: any, cfg: ResearchConfig) {
-  const { provPath } = statePaths(cfg)
-
   // Deny/ask path. Runs for allow/ask decisions (an explicit deny is final).
   ctx.permission.hook("evaluate", (event: any) => {
     const agent = event.agent
     if (!agent || !RESEARCH_AGENTS.has(agent)) return
     const resources: string[] = event.resources ?? []
     const cmd = resources.join(" ")
+
+    // Keep restricted subagents inside the project's write roots. `deny` (not
+    // `ask`) so it still bites under the auto-approver.
+    if (event.action === "edit") {
+      const bad = resources.filter(
+        (r) => !isWithinWriteRoots(cfg.root, cfg.paths.writeRoots, cfg.paths.stateDir, r),
+      )
+      if (bad.length) {
+        event.effect = "deny"
+        event.message = `write outside write_roots: ${bad.join(", ")} (${writeScopeHint(cfg.paths.writeRoots)})`
+      }
+      return
+    }
 
     if (event.action === "shell") {
       if (resources.length > 1 && cfg.limits.compoundShell !== "allow") {
@@ -61,21 +69,5 @@ export function registerHooks(ctx: any, cfg: ResearchConfig) {
       delete event.tools.edit
       delete event.tools.patch
     }
-  })
-
-  // Auto-provenance for executed commands.
-  ctx.tool.hook("execute.after", (event: any) => {
-    if (!["run", "run_tests"].includes(event.tool)) return
-    const rec = {
-      ts: new Date().toISOString(),
-      kind: event.tool,
-      agent: event.agent ?? "",
-      session: event.sessionID ?? "",
-      status: event.status,
-    }
-    try {
-      mkdirSync(dirname(provPath), { recursive: true })
-      appendFileSync(provPath, JSON.stringify(rec) + "\n")
-    } catch {}
   })
 }

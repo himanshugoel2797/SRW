@@ -18,7 +18,8 @@ the discipline **in the harness** instead:
 - **No shell chaining by default** — one program per call, real exit codes.
 - **Subagents are restricted and budgeted**, and a **read-only verifier** that
   cannot tamper decides "done".
-- **Auto git checkpoints** and **provenance records** for every run.
+- **Auto git checkpoints** and **provenance records** for every run (command,
+  cwd, exit code, duration, log path).
 - **Everything is reproducible**: code hash, params, logs, outputs.
 
 ## How it works
@@ -59,6 +60,7 @@ cp /path/to/srw-harness/research.toml ./research.toml
 /lit     <topic>
 /draft   write an internal LaTeX draft from the results
 /init    create research.toml here
+/doctor  report harness health (config, python/srwpy, git, state, skills)
 /skills-status   report provenance / staleness of the SRW-derived skills
 ```
 
@@ -71,9 +73,12 @@ is verified (or a budget is hit), checkpointing each iteration to git.
 `run_tests` (throttled + cached), `record` (provenance).
 
 **Hooks** (enforcement): compound `shell` → ask/deny; destructive ops → ask;
-`pipefail` injection; edit tools hidden from the verifier; auto-provenance.
-A `permission.asked` auto-approver keeps non-interactive subagents unblocked
-(`limits.auto_approve`).
+subagent writes outside `paths.write_roots` → deny; `pipefail` injection; edit
+tools hidden from the verifier. A `permission.asked` auto-approver keeps
+non-interactive subagents unblocked (`limits.auto_approve`).
+
+`run`/`run_tests` are capped by `limits.run_gate_seconds` (override with
+`timeout_s`), so a hung command cannot hang the task.
 
 **Subagents** (each with deny-`*`-then-allow permissions, a `steps` cap, and a
 per-role model):
@@ -101,9 +106,9 @@ verifier = ""           # a strong model here is worth it
 
 [limits]
 max_test_runs_per_task = 6
-run_gate_seconds = 600
-compound_shell = "ask"  # allow | ask | deny
-auto_approve = true     # auto-approve asks in non-interactive subagents
+run_gate_seconds = 600     # default run/run_tests timeout; a hung command is killed
+compound_shell = "ask"     # allow | ask | deny
+auto_approve = true        # auto-approve asks in non-interactive subagents
 max_pursue_iters = 4
 pursue_budget_seconds = 3600
 
@@ -117,9 +122,14 @@ python = ".env/bin/python"
 
 ## Provenance & logs
 
-Every `run`/`run_tests` appends a record to `.srw-research/prov/runs.jsonl` and
-writes a full log under `.srw-research/logs/`. The test cache lives in
-`.srw-research/cache.json`. All of it is git-ignored.
+Every `run`/`run_tests` appends a record to `.srw-research/prov/runs.jsonl`
+(command, cwd, exit code, timeout flag, duration, log path) and writes a full log
+under `.srw-research/logs/`. The test cache lives in `.srw-research/cache.json`.
+All of it is git-ignored.
+
+Subagents may only edit under `paths.write_roots` (plus root-level files); other
+top-level directories are denied so a task cannot scatter files. The main agent
+is unconstrained.
 
 ## SRW skills & maintenance
 
@@ -136,11 +146,12 @@ plugin/
   index.ts        gated setup; registers tools/hooks/commands/agents/skills
   config.ts       marker discovery + research.toml parsing
   exec.ts         argv exec with full-log capture; git/tree-hash helpers
+  paths.ts        write-scope predicate (write_roots enforcement)
   tools.ts        run, log, run_tests (cached), record
   hooks.ts        permission/tool/shell hooks (the enforcement)
   permissions.ts  auto-approver for non-interactive sessions
   pursue.ts       /pursue loop and helper commands
-  maintenance.ts  /skills-status
+  maintenance.ts  /skills-status and /doctor
   agents/*.md     restricted subagents
   skills/*/SKILL.md
 research.toml     marker + config
@@ -151,7 +162,8 @@ scripts/ tests/   small examples (fib, quad, poly)
 
 Add a skill by creating `plugin/skills/<id>/SKILL.md` (frontmatter `name` +
 `description`); it registers automatically. Add a subagent with
-`plugin/agents/<id>.md` and an entry in `ALLOW` in `index.ts`.
+`plugin/agents/<id>.md` and an entry in `ALLOW` in `index.ts`. Run the harness's
+own tests with `bun test plugin`.
 
 ## License
 
