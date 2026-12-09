@@ -1,21 +1,19 @@
 ---
 name: Validation
-description: How to make results convincing to a domain expert (SRW / physical optics).
+description: How to make results convincing to a domain expert — general, strongest-first.
 ---
 
 A passing run is not proof. Validate in this order, strongest first:
 
-1. **Analytic ground truth** — compare to closed forms: Gaussian–Schell eigenpairs,
-   propagated Gaussian RMS envelope, Airy pattern for a circular aperture,
-   undulator resonance / critical energy.
+1. **Analytic ground truth** — compare to a closed form where one exists.
 2. **Exact-vs-approximate** — for numerical methods, compare against an exact
-   reference on small cases (relative eigenvalue error, subspace angle,
-   reconstruction error), across multiple seeds (mean ± std).
-3. **Convergence** — refine mesh/rank/samples and show the observable converges.
-4. **Invariants** — energy/norm conservation, orthonormality, non-negativity.
-5. **Parity** — CPU vs GPU, single vs double precision, and cross-code
-   (SRW / FOCUS / COMSYL).
-6. **Cost** — wall-clock and peak memory vs a baseline, with hardware stated.
+   reference on small cases, across multiple seeds (report mean ± std).
+3. **Convergence** — refine the discretisation / sample size and show the
+   observable converges.
+4. **Invariants** — conservation laws, symmetries, known bounds.
+5. **Parity** — across implementations (CPU vs GPU, single vs double precision,
+   independent codes).
+6. **Cost** — wall-clock and peak memory against a baseline, with hardware stated.
 
-Report error-vs-rank and error-vs-time curves, not single numbers. State the
+Report curves (observable vs the refinement knob), not single numbers. State the
 tolerance and why it is acceptable.
