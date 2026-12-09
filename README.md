@@ -147,6 +147,10 @@ permissions, a `steps` cap, and a per-role model):
 | `physics-critic` | no | adversarial falsification |
 | `drafter` | docs | internal write-up (LaTeX or Markdown) |
 
+The "Writes" column is the convention; by default every confined role may edit any
+in-project path. Set `role_write_roots` to enforce a split (e.g. hold `oracle` to
+`tests/`).
+
 ## Skills
 
 `research-loop`, `validation`, `paper-drafting`, `literature`, `research-config`,
