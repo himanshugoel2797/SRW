@@ -71,25 +71,32 @@ rigor bar, **not the method**. The agent re-derives the approach; the **oracle**
 decides.
 
 ```
-> SRW's dense CMD (srwl_wfr_cmd) forms an N×N CSD — O(N²) memory. Improve it:
-  consider approaches, pick the best-suited, implement it as an
-  srwpy/uti_math_eigen.py-style SRW module, and validate rigorously against SRW's
-  own dense CMD — including error information and bias checks.
-  Don't read the existing work until it passes.
+> Make SRW's coherent mode decomposition work on much larger meshes. Today
+  srwl_wfr_cmd is handed a dense N×N CSD, so memory is O(N²); cut that down hard,
+  without changing its behaviour or public interface. Ground the fixture with
+  SRW's own machinery (the CMD example, srwl_bl) — don't hand-roll it.
+  Reference = SRW's dense CMD on the same CSD. Validate numerically.
+  Don't open the reference module until it passes.
 ```
 
-Oracle — and `srwl_wfr_cmd` alone is only correctness:
+**Don't leak the method.** That brief never says "Nyström", "sketch", "O(N·l)",
+"multilevel", or "error bars" — each of those would hand over part of the answer.
+Give the *problem* + the acceptance bar; make the agent re-derive the approach and
+ground it in existing machinery rather than re-implementing what SRW already has.
 
-- **correctness** — must reproduce SRW's dense CMD (eigenpairs/subspace within
+Oracle = the reference (correctness) **plus** property checks:
+
+- **correctness** — reproduce SRW's dense CMD (eigenpairs/subspace within
   tolerance); the solver did not write it.
-- **memory** — never forms N×N.
-- **error bars** — the reported error must track the true error (coverage).
-- **bias** — any multilevel/estimator scheme must be unbiased (trial-mean → truth)
-  and reduce variance at matched cost.
+- **memory** — the dense N×N is never materialized.
+- **error bars** — the reported error tracks the true error (coverage).
+- **bias** — a stochastic scheme must converge to truth under repetition and buy
+  accuracy at equal cost.
 
 The method *name* is not the oracle; matching ground truth + the property checks
-is. `architect` writes this spec; `implementer` derives; `verifier` runs the
-oracle (2–3 independent attempts, keep the one that passes).
+is. `architect` writes this spec; `implementer` derives; `oracle` builds the
+grounded checks; `verifier` judges (2–3 independent attempts, keep the one that
+passes).
 
 ### Example — a small task
 

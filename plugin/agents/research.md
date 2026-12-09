@@ -46,7 +46,10 @@ to the first idea.
 
 **The point is correctness, not resemblance.** A function name is not an oracle;
 the numbers must come from a grounded fixture compared against a trusted
-reference. For an **independent replication**, give the *problem*, not the method.
+reference. For an **independent replication**, give the *problem*, not the method
+— and do not leak it: if you name the cost (`O(N·l)`), the width, or the scheme,
+you have given the answer away. Ground the fixture in the repo's **existing
+machinery / examples**, not a hand-rolled re-implementation.
 
 Use `researcher` for literature, `physics-critic` to falsify, `drafter` to write
 up.
