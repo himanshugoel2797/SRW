@@ -20,10 +20,11 @@ const CONFINED_AGENTS = new Set([...RESEARCH_AGENTS].filter((a) => a !== "resear
 
 const DESTRUCTIVE = [
   /\brm\s+-[a-z]*r/i,
-  /\bgit\s+push\b/,
-  /\b(pip|pip3)\s+install\b/,
-  /\bapt(-get)?\s+install\b/,
-  /\bgit\s+reset\b/,
+  /\bgit\s+(push|reset|clean)\b/,
+  /\b(npm|pnpm|yarn|bun)\s+(install|add|ci)\b/i,
+  /\b(pip|pip3|uv|poetry|conda|mamba)\s+(install|add)\b/i,
+  /\b(cargo|go)\s+(install|add|get)\b/i,
+  /\b(apt|apt-get|dnf|pacman|brew|gem)\s+(install|update|upgrade)\b/i,
 ]
 
 export function registerHooks(ctx: any, cfg: ResearchConfig) {
@@ -62,10 +63,12 @@ export function registerHooks(ctx: any, cfg: ResearchConfig) {
     }
   })
 
-  // Real exit codes even with pipes (research projects only).
+  // Real exit codes even with pipes (research agents only).
   ctx.shell.hook("create.before", (event: any) => {
-    if (/bash|zsh/.test(event.shell ?? "") && !event.command.startsWith("set -o pipefail")) {
-      event.command = "set -o pipefail; " + event.command
+    if (event.agent && !RESEARCH_AGENTS.has(event.agent)) return
+    const cmd = String(event.command ?? "")
+    if (/bash|zsh/.test(event.shell ?? "") && !cmd.trimStart().startsWith("set -o pipefail")) {
+      event.command = "set -o pipefail; " + cmd
     }
   })
 
