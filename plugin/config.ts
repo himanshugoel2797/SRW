@@ -18,7 +18,7 @@ export interface ResearchConfig {
     requireSpec: boolean
     subagentSteps: Record<string, number>
   }
-  paths: { writeRoots: string[]; stateDir: string }
+  paths: { writeRoots: string[]; roleWriteRoots: Record<string, string[]>; stateDir: string }
   env: { python: string; test: string[] }
 }
 
@@ -95,6 +95,7 @@ export function loadConfig(ctx: any): ResearchConfig {
     },
     paths: {
       writeRoots: (o.write_roots as string[]) ?? DEFAULT_WRITE_ROOTS,
+      roleWriteRoots: (o.role_write_roots as Record<string, string[]>) ?? {},
       stateDir: String(o.state_dir ?? ".research"),
     },
     env: { python, test: detectTest(root, python, o.test_command as string[]) },

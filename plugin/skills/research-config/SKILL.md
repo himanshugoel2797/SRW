@@ -16,6 +16,7 @@ in `~/.config/opencode/opencode.jsonc` under the plugin's `options`.
         "test_command": ["python", "-m", "pytest", "-q"], // else auto-detected
         "models": { "verifier": "provider/strong-model" },
         "write_roots": [],                     // [] = any path in the project
+        "role_write_roots": { "implementer": ["src"], "oracle": ["tests"] },
         "state_dir": ".research",
         "max_test_runs_per_task": 6,
         "run_gate_seconds": 600,
@@ -39,6 +40,8 @@ in `~/.config/opencode/opencode.jsonc` under the plugin's `options`.
 - `write_roots` — extra edit scope for subagents. Empty (default) = any path in
   the project (plus the temp dir). Set it to restrict to named dirs, or to allow
   an external tree with an absolute path.
+- `role_write_roots` — per-role override of `write_roots` (e.g. hold the oracle to
+  `tests/`). Empty (default) = every role shares the global scope.
 - `state_dir` — logs, cache, provenance (git-ignored). Default `.research`.
 - `run_gate_seconds` — default `run`/`run_tests` timeout.
 - `compound_shell` — `allow` | `ask` | `deny` for `a && b`, `a | b`.

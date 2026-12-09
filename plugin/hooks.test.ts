@@ -6,7 +6,7 @@ import { join } from "node:path"
 import type { ResearchConfig } from "./config"
 import { registerHooks } from "./hooks"
 
-function harness(root: string, over: Record<string, any> = {}) {
+function harness(root: string, over: Record<string, any> = {}, pathsOver: Record<string, any> = {}) {
   const hooks: Record<string, Function> = {}
   const ctx = {
     permission: { hook: (n: string, f: Function) => (hooks[n] = f) },
@@ -15,7 +15,7 @@ function harness(root: string, over: Record<string, any> = {}) {
   }
   const cfg = {
     root,
-    paths: { writeRoots: [], stateDir: ".research" },
+    paths: { writeRoots: [], roleWriteRoots: {}, stateDir: ".research", ...pathsOver },
     limits: { requireSpec: true, compoundShell: "ask", autoApprove: true, ...over },
   } as unknown as ResearchConfig
   registerHooks(ctx, cfg)
@@ -68,6 +68,19 @@ test("compound shell is asked; destructive run is asked", () => {
   const rm = ev({ agent: "research", action: "run", resources: ["rm", "-rf", "x"] })
   hooks.evaluate(rm)
   expect(rm.effect).toBe("ask")
+})
+
+test("role_write_roots restricts a role to named top-level dirs", () => {
+  const root = mkdtempSync(join(tmpdir(), "rh-role-"))
+  mkdirSync(join(root, "specs"))
+  writeFileSync(join(root, "specs", "t.md"), "# spec")
+  const hooks = harness(root, {}, { roleWriteRoots: { implementer: ["src"] } })
+  const bad = ev({ agent: "implementer", action: "edit", resources: ["vendor/x.py"] })
+  hooks.evaluate(bad)
+  expect(bad.effect).toBe("deny")
+  const ok = ev({ agent: "implementer", action: "edit", resources: ["src/x.py"] })
+  hooks.evaluate(ok)
+  expect(ok.effect).toBeUndefined()
 })
 
 test("verifier context hides write-capable tools", () => {

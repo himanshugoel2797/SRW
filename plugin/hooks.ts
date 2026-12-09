@@ -68,12 +68,13 @@ export function registerHooks(ctx: any, cfg: ResearchConfig) {
     // Keep restricted subagents inside the project. `deny` (not `ask`) so it
     // still bites under the auto-approver.
     if (event.action === "edit" && CONFINED_AGENTS.has(agent)) {
+      const roots = cfg.paths.roleWriteRoots?.[agent] ?? cfg.paths.writeRoots
       const bad = resources.filter(
-        (r) => !isWithinWriteRoots(cfg.root, cfg.paths.writeRoots, cfg.paths.stateDir, r),
+        (r) => !isWithinWriteRoots(cfg.root, roots, cfg.paths.stateDir, r),
       )
       if (bad.length) {
         event.effect = "deny"
-        event.message = `write outside the project: ${bad.join(", ")} (${writeScopeHint(cfg.paths.writeRoots)})`
+        event.message = `write outside the project: ${bad.join(", ")} (${writeScopeHint(roots)})`
         return
       }
       // Spec before code: an implementer/oracle/drafter may not write until a spec
