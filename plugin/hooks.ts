@@ -24,7 +24,7 @@ const CONFINED_AGENTS = new Set([...RESEARCH_AGENTS].filter((a) => a !== "resear
 // These roles must not write before a spec exists (the `architect` writes it).
 const SPEC_FIRST_AGENTS = new Set(["implementer", "oracle", "drafter"])
 
-/** Is there a spec file (`*spec*.md`, or any `.md` under a `spec(s)/` dir)? */
+/** Is there a spec file (a `spec|plan|design|contract*.md`, or any `.md` under a `spec(s)/` dir)? */
 function hasSpec(root: string, stateDir: string, maxDepth = 3): boolean {
   const skip = new Set([stateDir, ".git", "node_modules", "__pycache__", ".pytest_cache", ".venv", ".env", "venv"])
   const walk = (dir: string, depth: number, inSpecDir: boolean): boolean => {
@@ -39,7 +39,7 @@ function hasSpec(root: string, stateDir: string, maxDepth = 3): boolean {
         if (skip.has(e.name)) continue
         const spec = inSpecDir || /^specs?$/i.test(e.name)
         if (depth < maxDepth && walk(join(dir, e.name), depth + 1, spec)) return true
-      } else if (e.isFile() && (inSpecDir ? e.name.endsWith(".md") : /spec.*\.md$/i.test(e.name))) {
+      } else if (e.isFile() && (inSpecDir ? e.name.endsWith(".md") : /(spec|plan|design|contract).*\.md$/i.test(e.name))) {
         return true
       }
     }
