@@ -100,6 +100,8 @@ it plus a `bun build` transpile check and the skill/agent/manifest validator
 
 ## Roadmap
 
-- **Now**: subagents, skills, tools, hooks (this slice).
-- **Next**: worktree isolation for parallel writers; golden/reference-data
-  tooling; SRW validation validators.
+- **Now**: subagents, skills, tools, hooks (this slice) — incl. spec-before-code
+  gate, structured verdict, state-dir integrity.
+- **Next**: freeze spec/oracle hashes and require a recorded PASS before "done";
+  OS-sandbox `run` so write-scope holds against arbitrary code; worktree isolation
+  for parallel writers; golden/reference-data tooling.
