@@ -11,6 +11,7 @@ import { join } from "node:path"
 import { Plugin } from "@opencode/plugin"
 
 import { DEFAULT_RESEARCH_TOML, findMarker, loadConfig } from "./config"
+import { ensureGitIdentity } from "./exec"
 import { registerHooks } from "./hooks"
 import { registerStatusCommand } from "./maintenance"
 import { registerAutoApprover } from "./permissions"
@@ -123,6 +124,7 @@ export default Plugin.define({
     const marker = findMarker(ctx.location.directory)
     if (!marker) return
     const cfg = loadConfig(marker)
+    ensureGitIdentity(cfg.root)
 
     registerTools(ctx, cfg)
     registerHooks(ctx, cfg)

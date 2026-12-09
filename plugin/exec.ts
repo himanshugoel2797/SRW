@@ -92,6 +92,21 @@ export function git(root: string, args: string[]): { code: number; out: string }
   }
 }
 
+const GIT_ID = ["-c", "user.email=harness@local", "-c", "user.name=srw-harness"]
+
+/** Commit with a guaranteed identity (independent of ambient git config). */
+export function gitCommit(root: string, message: string): { code: number; out: string } {
+  git(root, ["add", "-A"])
+  return git(root, [...GIT_ID, "commit", "-m", message])
+}
+
+/** Set a repo-local identity when none is configured, so agent commits work. */
+export function ensureGitIdentity(root: string): void {
+  if (git(root, ["config", "user.email"]).out.trim()) return
+  git(root, ["config", "user.email", "harness@local"])
+  git(root, ["config", "user.name", "srw-harness"])
+}
+
 export function treeHash(root: string, paths?: string[]): string {
   const h = createHash("sha256")
   h.update(git(root, ["rev-parse", "HEAD"]).out)

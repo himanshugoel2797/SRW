@@ -4,7 +4,7 @@ import { existsSync } from "node:fs"
 import { join } from "node:path"
 
 import type { ResearchConfig } from "./config"
-import { execCapture, git, tailLines } from "./exec"
+import { execCapture, git, gitCommit, tailLines } from "./exec"
 import { statePaths } from "./tools"
 
 function lastAssistantText(messages: any[]): string {
@@ -65,8 +65,7 @@ async function pursue(ctx: any, cfg: ResearchConfig, parent: string, goal: strin
     await ctx.session.wait({ sessionID: impl.id })
 
     const diff = git(cfg.root, ["diff", "HEAD"]).out + git(cfg.root, ["status", "--porcelain"]).out
-    git(cfg.root, ["add", "-A"])
-    git(cfg.root, ["commit", "-m", `pursue #${i}: ${goal.slice(0, 50)}`])
+    gitCommit(cfg.root, `pursue #${i}: ${goal.slice(0, 50)}`)
 
     const verdict = await verify(ctx, cfg, goal, diff)
     if (verdict.pass) return `pursue: PASS after ${i} iteration(s).\n\n${verdict.detail}`
