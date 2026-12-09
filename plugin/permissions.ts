@@ -55,12 +55,17 @@ export function registerCompletionGate(ctx: any, cfg: ResearchConfig) {
         const text =
           "Harness gate: work is recorded but there is no PASS `verdict` yet. " +
           "Get the verifier to run the oracle and record a verdict (`pass`), or say why done."
+        const parts = [{ type: "text", text }]
         try {
-          await ctx.session.prompt({ sessionID: sid, parts: [{ type: "text", text }] })
+          await ctx.session.prompt({ sessionID: sid, parts })
         } catch {
           try {
-            await ctx.session.inbox?.enqueue?.({ sessionID: sid, parts: [{ type: "text", text }] })
-          } catch {}
+            await ctx.session.prompt({ path: { sessionID: sid }, body: { parts } })
+          } catch {
+            try {
+              await ctx.session.inbox?.enqueue?.({ sessionID: sid, parts })
+            } catch {}
+          }
         }
       }
     } catch {}
