@@ -10,7 +10,6 @@ import { join } from "node:path"
 import { Plugin } from "@opencode/plugin"
 
 import { loadConfig } from "./config"
-import { ensureGitIdentity } from "./exec"
 import { registerHooks } from "./hooks"
 import { registerAutoApprover } from "./permissions"
 import { registerTools } from "./tools"
@@ -115,7 +114,6 @@ export default Plugin.define({
   id: "research-harness",
   async setup(ctx: any) {
     const cfg = loadConfig(ctx)
-    ensureGitIdentity(cfg.root, cfg.paths.stateDir)
     await registerSkills(ctx)
     registerTools(ctx, cfg)
     registerHooks(ctx, cfg)
