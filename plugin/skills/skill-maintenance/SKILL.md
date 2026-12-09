@@ -43,8 +43,9 @@ written from memory. When SRW changes, re-derive them. Provenance lives in
   CMake/Makefile/setup.py, CUDA vs OpenMP exclusivity, `CMAKE_ARGS`, `make` vs
   `make all`, wheel vs source; cite refs."
 
-`plugin/skills/srw-analysis/` is adapted from the `diffman` project (MIT),
-`src/diffman/srw_loaders.py` + `renderers.py`; re-copy if diffman's loaders change.
+`plugin/skills/srw-analysis/` and `plugin/skills/run-diff/` are adapted from the
+`diffman` project (MIT), `src/diffman/srw_loaders.py` + `renderers.py` + `server.py`
+(diff helpers); re-copy if diffman's loaders/diff change.
 
 ## Rules
 

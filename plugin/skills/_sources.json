@@ -32,6 +32,12 @@
       "source": "https://github.com/himanshugoel2797/diffman (MIT)",
       "files": ["srw-analysis/SKILL.md", "srw-analysis/scripts/*.py"],
       "derived_from": ["src/diffman/srw_loaders.py", "src/diffman/renderers.py"]
+    },
+    {
+      "id": "run-diff",
+      "source": "https://github.com/himanshugoel2797/diffman (MIT)",
+      "files": ["run-diff/SKILL.md", "run-diff/scripts/*.py"],
+      "derived_from": ["src/diffman/server.py (diff_configs, _compute_artifact_diff, _array_diff)"]
     }
   ]
 }
