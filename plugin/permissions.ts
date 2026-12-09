@@ -94,6 +94,10 @@ export function registerCompletionGate(ctx: any, cfg: ResearchConfig) {
   return () => controller.abort()
 }
 
+// Non-research *primary* agents whose asks are left to the user. Everything else
+// (harness subagents, `explore`, unknown agents) is approvable so nothing hangs.
+const NON_RESEARCH_PRIMARIES = new Set(["build", "plan"])
+
 export function registerAutoApprover(ctx: any, cfg: ResearchConfig) {
   if (cfg.limits.autoApprove === false) return undefined
   const controller = new AbortController()
@@ -112,15 +116,16 @@ export function registerAutoApprover(ctx: any, cfg: ResearchConfig) {
           if (sid && agent && RESEARCH_AGENTS.has(agent) && !isForeign(cfg, d)) {
             research.add(sid)
             nonResearch.delete(sid)
-          } else if (sid) {
+          } else if (sid && agent && (NON_RESEARCH_PRIMARIES.has(agent) || isForeign(cfg, d))) {
             nonResearch.add(sid)
             research.delete(sid)
           }
+          // else: unknown/absent agent -> leave unclassified (approved)
           continue
         }
         if (!d.sessionID || !d.id) continue
-        // Approve research sessions; leave known non-research (build/plan, other
-        // projects) to the user; approve unknown sessions so a subagent never hangs.
+        // Approve research sessions; leave known build/plan (or other projects) to
+        // the user; approve unknown sessions so a subagent never hangs.
         if (nonResearch.has(d.sessionID) && !research.has(d.sessionID)) continue
         try {
           await ctx.permission.reply({

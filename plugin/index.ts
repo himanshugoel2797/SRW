@@ -12,6 +12,7 @@ import { Plugin } from "@opencode/plugin"
 import { loadConfig } from "./config"
 import { registerHooks } from "./hooks"
 import { registerAutoApprover, registerCompletionGate } from "./permissions"
+import { permissionsFor } from "./roles"
 import { registerTools } from "./tools"
 
 const HERE = import.meta.dir
@@ -19,42 +20,6 @@ const HERE = import.meta.dir
 // Skills advertised to the model (loaded on demand). The method also lives in
 // the `research` agent's system prompt, so it works even without a skill load.
 const AUTOINVOKE_SKILLS = new Set(["research-loop", "validation"])
-
-const ALLOW: Record<string, string[]> = {
-  // The orchestrator delegates; it does not implement directly (no `edit`).
-  research: [
-    "read", "glob", "grep", "shell", "run", "run_tests", "log", "record",
-    "skill", "execute", "question", "subagent", "webfetch", "websearch",
-  ],
-  architect: ["read", "glob", "grep", "edit", "shell", "run", "log", "record", "skill", "execute", "question"],
-  oracle: ["read", "glob", "grep", "edit", "shell", "run", "run_tests", "log", "record", "skill", "execute"],
-  researcher: ["read", "glob", "grep", "webfetch", "websearch", "skill", "execute"],
-  "physics-critic": ["read", "glob", "grep", "webfetch", "websearch", "skill", "execute"],
-  implementer: ["read", "glob", "grep", "edit", "shell", "run", "run_tests", "log", "record", "skill", "execute", "question"],
-  verifier: ["read", "glob", "grep", "run", "run_tests", "log", "record", "verdict", "skill", "execute"],
-  drafter: ["read", "glob", "grep", "edit", "shell", "run", "run_tests", "log", "record", "skill", "execute"],
-}
-
-// The only subagents the orchestrator may spawn (an explicit allowlist, not `*`).
-// `explore` is the built-in read-only codebase explorer (fresh-context recon).
-const SPAWNABLE = ["explore", "architect", "oracle", "implementer", "verifier", "researcher", "physics-critic", "drafter"]
-
-function permissionsFor(id: string) {
-  const rules: Array<{ action: string; resource: string; effect: "allow" | "deny" }> = [
-    { action: "*", resource: "*", effect: "deny" },
-    // External paths are checked against `external_directory` *before* read/edit;
-    // allow it so the evaluate hook (temp dir / write_roots policy) can run.
-    { action: "external_directory", resource: "*", effect: "allow" },
-  ]
-  for (const action of ALLOW[id] ?? ["read", "glob", "grep"]) {
-    if (action === "subagent") {
-      for (const s of SPAWNABLE) rules.push({ action, resource: s, effect: "allow" })
-    } else {
-      rules.push({ action, resource: "*", effect: "allow" })
-    }
-  }
-  return rules
-}
 
 function parseFrontmatter(text: string): { data: Record<string, string>; body: string } {
   if (!text.startsWith("---")) return { data: {}, body: text }
