@@ -27,9 +27,9 @@ apply:
 
 ## How it works
 
-The plugin is **global** and always available — no marker file, no restart. It
-adds a **`research` primary agent** you select like `build`/`plan` (in the TUI, or
-`--agent research`), plus restricted subagents, skills, and enforcement
+The plugin is **global** and always available — no marker file, no per-project
+setup. It adds a **`research` primary agent** you select like `build`/`plan` (in
+the TUI, or `--agent research`), plus restricted subagents, skills, and enforcement
 tools/hooks. `build`/`plan` and ordinary OpenCode use are unaffected.
 
 There are **no commands**. You switch to the `research` agent and describe the

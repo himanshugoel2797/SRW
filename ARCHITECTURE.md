@@ -14,7 +14,7 @@ and skills for producing *verifiable* results. It is domain-agnostic; the shippe
    verifier cannot edit.
 4. **Everything is reproducible**: code hash, params, seeds, raw logs, outputs.
 5. **Global mode, not a hijack**: a `research` primary agent you select like
-   `build`/`plan`. No marker file, no restart; `build`/`plan` are untouched.
+   `build`/`plan`. No marker file, no per-project setup; `build`/`plan` untouched.
 6. **No hidden orchestration.** The product is subagents + skills; the loop runs
    in the main session with native (visible, nested) child sessions.
 
