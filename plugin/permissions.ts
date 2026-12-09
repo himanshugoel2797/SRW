@@ -109,8 +109,13 @@ export function registerAutoApprover(ctx: any, cfg: ResearchConfig) {
         if (type === "session.created" || type === "session.agent.selected") {
           const sid = d.sessionID
           const agent = agentOf(d)
-          if (sid && agent && RESEARCH_AGENTS.has(agent) && !isForeign(cfg, d)) research.add(sid)
-          else if (sid) nonResearch.add(sid)
+          if (sid && agent && RESEARCH_AGENTS.has(agent) && !isForeign(cfg, d)) {
+            research.add(sid)
+            nonResearch.delete(sid)
+          } else if (sid) {
+            nonResearch.add(sid)
+            research.delete(sid)
+          }
           continue
         }
         if (!d.sessionID || !d.id) continue
