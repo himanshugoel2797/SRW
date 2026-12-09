@@ -127,7 +127,7 @@ export function registerTools(ctx: any, cfg: ResearchConfig) {
     editor.add({
       name: "run_tests",
       description:
-        "Run pytest, throttled and cached by input hash. Refuses a re-run when nothing changed. Use force=true to bypass.",
+        "Run the project's test command (auto-detected: pytest/npm/cargo/go; override with `test_command`), throttled and cached by input hash. Refuses a re-run when nothing changed. Use force=true to bypass.",
       input: {
         type: "object",
         properties: {
@@ -139,7 +139,7 @@ export function registerTools(ctx: any, cfg: ResearchConfig) {
       },
       execute: async (input: any, context: any) => {
         const paths = (input.paths as string[]) ?? []
-        const argv = [cfg.env.python, "-m", "pytest", "-q", ...paths]
+        const argv = [...cfg.env.test, ...paths]
         const key = treeHash(cfg.root, paths.length ? paths : undefined) + "|" + JSON.stringify(argv)
         const cache = readCache(cachePath)
         const force = input.force === true

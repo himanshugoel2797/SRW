@@ -92,17 +92,17 @@ export function git(root: string, args: string[]): { code: number; out: string }
   }
 }
 
-const GIT_ID = ["-c", "user.email=harness@local", "-c", "user.name=srw-harness"]
+const GIT_ID = ["-c", "user.email=harness@local", "-c", "user.name=research-harness"]
 
 /** Initialise a git repo (and a sane .gitignore) if the project has none. */
-export function ensureGitRepo(root: string): void {
+export function ensureGitRepo(root: string, stateDir: string): void {
   if (git(root, ["rev-parse", "--git-dir"]).code === 0) return
   git(root, ["init", "-q"])
   const ignore = join(root, ".gitignore")
   if (!existsSync(ignore)) {
     writeFileSync(
       ignore,
-      [".srw-research/", "__pycache__/", "*.py[cod]", ".pytest_cache/", ".env/", ".venv/", ""].join("\n"),
+      [stateDir + "/", "__pycache__/", "*.py[cod]", ".pytest_cache/", ".env/", ".venv/", ""].join("\n"),
     )
   }
 }
@@ -114,11 +114,11 @@ export function gitCommit(root: string, message: string): { code: number; out: s
 }
 
 /** Ensure a repo + identity exist, so agent commits and diffs work. */
-export function ensureGitIdentity(root: string): void {
-  ensureGitRepo(root)
+export function ensureGitIdentity(root: string, stateDir: string): void {
+  ensureGitRepo(root, stateDir)
   if (git(root, ["config", "user.email"]).out.trim()) return
   git(root, ["config", "user.email", "harness@local"])
-  git(root, ["config", "user.name", "srw-harness"])
+  git(root, ["config", "user.name", "research-harness"])
 }
 
 export function treeHash(root: string, paths?: string[]): string {

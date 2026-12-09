@@ -1,4 +1,7 @@
 import { expect, test } from "bun:test"
+import { mkdtempSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 
 import { loadConfig } from "./config"
 
@@ -10,9 +13,17 @@ test("defaults are safe and self-contained (no marker file)", () => {
   expect(cfg.limits.maxTestRunsPerTask).toBe(6)
   expect(cfg.limits.compoundShell).toBe("ask")
   expect(cfg.limits.autoApprove).toBe(true)
-  expect(cfg.paths.writeRoots).toContain("specs")
-  expect(cfg.paths.stateDir).toBe(".srw-research")
+  expect(cfg.paths.writeRoots).toEqual([]) // no assumed layout
+  expect(cfg.paths.stateDir).toBe(".research")
   expect(cfg.env.python).toBe("python3")
+  expect(cfg.env.test).toEqual(["python3", "-m", "pytest", "-q"])
+})
+
+test("test_command is auto-detected per ecosystem, and overridable", () => {
+  const rust = mkdtempSync(join(tmpdir(), "rh-"))
+  writeFileSync(join(rust, "Cargo.toml"), "")
+  expect(loadConfig(ctx({}, rust)).env.test).toEqual(["cargo", "test", "--quiet"])
+  expect(loadConfig(ctx({ test_command: ["make", "check"] })).env.test).toEqual(["make", "check"])
 })
 
 test("plugin options override the defaults", () => {

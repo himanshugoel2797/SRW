@@ -14,6 +14,10 @@ export const RESEARCH_AGENTS = new Set([
   "drafter",
 ])
 
+// The orchestrator (`research`) is free to range; only the delegated roles are
+// confined to the project. Keeps a nonstandard-layout project workable.
+const CONFINED_AGENTS = new Set([...RESEARCH_AGENTS].filter((a) => a !== "research"))
+
 const DESTRUCTIVE = [
   /\brm\s+-[a-z]*r/i,
   /\bgit\s+push\b/,
@@ -30,15 +34,15 @@ export function registerHooks(ctx: any, cfg: ResearchConfig) {
     const resources: string[] = event.resources ?? []
     const cmd = resources.join(" ")
 
-    // Keep restricted subagents inside the project's write roots. `deny` (not
-    // `ask`) so it still bites under the auto-approver.
-    if (event.action === "edit") {
+    // Keep restricted subagents inside the project. `deny` (not `ask`) so it
+    // still bites under the auto-approver.
+    if (event.action === "edit" && CONFINED_AGENTS.has(agent)) {
       const bad = resources.filter(
         (r) => !isWithinWriteRoots(cfg.root, cfg.paths.writeRoots, cfg.paths.stateDir, r),
       )
       if (bad.length) {
         event.effect = "deny"
-        event.message = `write outside write_roots: ${bad.join(", ")} (${writeScopeHint(cfg.paths.writeRoots)})`
+        event.message = `write outside the project: ${bad.join(", ")} (${writeScopeHint(cfg.paths.writeRoots)})`
       }
       return
     }

@@ -3,32 +3,40 @@ import { expect, test } from "bun:test"
 import { isWithinWriteRoots } from "./paths"
 
 const ROOT = "/proj"
-const ROOTS = ["src", "scripts", "tests", "docs"]
-const STATE = ".srw-research"
+const STATE = ".research"
 
-const ok = (p: string) => isWithinWriteRoots(ROOT, ROOTS, STATE, p)
+// Default: no assumed layout — any path inside the project is writable.
+const ok = (p: string, roots: string[] = []) => isWithinWriteRoots(ROOT, roots, STATE, p)
 
-test("allows configured write roots and their subtrees", () => {
+test("allows any path inside the project, whatever the layout", () => {
+  expect(ok("topk-redo/spec.md")).toBe(true)
+  expect(ok("oracle/check.py")).toBe(true)
+  expect(ok("app/main.ts")).toBe(true)
+  expect(ok("lib/foo.rs")).toBe(true)
+  expect(ok("notebooks/n.ipynb")).toBe(true)
   expect(ok("src/a.py")).toBe(true)
   expect(ok("scripts/nested/deep/x.py")).toBe(true)
-  expect(ok("/proj/tests/t.py")).toBe(true)
+  expect(ok("/proj/build/out.bin")).toBe(true)
 })
 
-test("allows root-level files and the state dir", () => {
-  expect(ok("research.toml")).toBe(true)
+test("allows root-level files, the state dir and the temp dir", () => {
   expect(ok("README.md")).toBe(true)
-  expect(ok(".srw-research/logs/x.log")).toBe(true)
-})
-
-test("allows paths outside the project root", () => {
+  expect(ok(".research/logs/x.log")).toBe(true)
   expect(ok("/tmp/scratch.txt")).toBe(true)
-  expect(ok("../elsewhere/f.py")).toBe(true)
 })
 
-test("denies top-level dirs not in write_roots", () => {
-  expect(ok("vendor/lib.py")).toBe(false)
-  expect(ok("notebooks/n.ipynb")).toBe(false)
-  expect(ok("/proj/build/out.bin")).toBe(false)
+test("denies paths outside the project (stay in your directory)", () => {
+  expect(ok("/home/other/x.py")).toBe(false)
+  expect(ok("../elsewhere/f.py")).toBe(false)
+})
+
+test("write_roots is an opt-in extra restriction / escape hatch", () => {
+  // Non-empty top-level allowlist restricts in-root writes.
+  expect(ok("src/a.py", ["src", "tests"])).toBe(true)
+  expect(ok("vendor/lib.py", ["src", "tests"])).toBe(false)
+  expect(ok("README.md", ["src"])).toBe(true) // root-level still allowed
+  // Absolute entry allows an external tree.
+  expect(ok("/opt/pkg/x.py", ["/opt/pkg"])).toBe(true)
 })
 
 test("empty path is allowed", () => {

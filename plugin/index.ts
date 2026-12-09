@@ -108,7 +108,7 @@ export default Plugin.define({
   id: "research-harness",
   async setup(ctx: any) {
     const cfg = loadConfig(ctx)
-    ensureGitIdentity(cfg.root)
+    ensureGitIdentity(cfg.root, cfg.paths.stateDir)
     await registerSkills(ctx)
     registerTools(ctx, cfg)
     registerHooks(ctx, cfg)

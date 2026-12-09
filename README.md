@@ -1,8 +1,9 @@
-# SRW Research Harness
+# Research Harness
 
-> A **marker-gated OpenCode v2 plugin** that gives a project a disciplined set of
-> **subagents and skills** for synchrotron-radiation / physical-optics research
-> (SRW) and for developing SRW itself.
+> A **global OpenCode v2 plugin** that gives any project a disciplined set of
+> **subagents and skills** for producing *verifiable* results. Domain-agnostic —
+> it ships a synchrotron-radiation / physical-optics (SRW) pack, but the process
+> is general.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![OpenCode v2](https://img.shields.io/badge/opencode-v2-blue)
@@ -37,8 +38,10 @@ subagents.
 ## Requirements
 
 - **OpenCode v2** (v2.3+). Not compatible with V1.
-- For SRW work: a Python environment with `srwpy` and `pytest`. A project-local
-  `.env/bin/python` (or `.venv/bin/python`) is auto-detected; otherwise `python3`.
+- A project-local interpreter is auto-detected (`.env/bin/python`, `.venv/bin/python`,
+  `venv/bin/python`, and `Scripts/` variants); otherwise `python3`. The test
+  command is auto-detected per ecosystem (pytest / `npm test` / `cargo test` /
+  `go test`). For SRW work, a Python environment with `srwpy` and `pytest`.
 
 ## Install
 
@@ -152,8 +155,8 @@ Skills are advertised globally and load on demand.
 **Tools**: `run` (argv + full log), `log` (grep/tail a captured log), `run_tests`
 (throttled + cached), `record` (provenance).
 
-**Hooks**: compound `shell` → ask/deny; destructive ops → ask; subagent writes
-outside `paths.write_roots` → deny; `pipefail` injection; edit tools hidden from
+**Hooks**: compound `shell` → ask/deny; destructive ops → ask; a confined subagent
+writing outside the project → deny; `pipefail` injection; edit tools hidden from
 the verifier. A `permission.asked` auto-approver keeps non-interactive subagents
 unblocked (`limits.auto_approve`). `run`/`run_tests` are capped by
 `limits.run_gate_seconds` (override with `timeout_s`), so a hung command cannot
@@ -170,9 +173,10 @@ No config file. Defaults are built in; override globally via plugin `options` in
     { "package": "/path/to/srw-harness/plugin",
       "options": {
         "python": ".env/bin/python",          // else auto-detected, else python3
+        "test_command": ["python", "-m", "pytest", "-q"], // else auto-detected
         "models": { "verifier": "provider/strong-model" },
-        "write_roots": ["src", "scripts", "runs", "docs", "tests", "notes", "specs"],
-        "state_dir": ".srw-research",
+        "write_roots": [],                     // [] = any path in the project
+        "state_dir": ".research",
         "max_test_runs_per_task": 6,
         "run_gate_seconds": 600,
         "compound_shell": "ask",
@@ -184,14 +188,15 @@ No config file. Defaults are built in; override globally via plugin `options` in
 
 ## Provenance & logs
 
-Every `run`/`run_tests` appends a record to `.srw-research/prov/runs.jsonl`
+Every `run`/`run_tests` appends a record to `.research/prov/runs.jsonl`
 (command, cwd, exit code, timeout flag, duration, log path) and writes a full log
-under `.srw-research/logs/`. The test cache lives in `.srw-research/cache.json`.
+under `.research/logs/`. The test cache lives in `.research/cache.json`.
 All of it is git-ignored.
 
-Subagents may only edit under `paths.write_roots` (plus root-level files); other
-top-level directories are denied so a task cannot scatter files. The main agent
-is unconstrained.
+A confined subagent may edit **any path inside the project** (no directory layout
+is assumed); writes outside the project are denied unless they fall under the temp
+dir or an absolute `write_roots` entry. The orchestrating `research` agent is
+unconstrained.
 
 ## SRW skills & maintenance
 

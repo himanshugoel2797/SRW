@@ -1,15 +1,27 @@
-// Write-scope predicate: which paths may a restricted subagent edit?
+// Write-scope predicate: which paths may a restricted agent edit?
+//
+// General by default — no assumed directory layout. A restricted agent may edit
+// anywhere inside the project root, plus the harness state dir and the OS temp
+// dir. `write_roots` is an *extra* allowlist for the rare case where a task must
+// reach outside the project (e.g. an editable package checked out elsewhere).
 
+import { tmpdir } from "node:os"
 import { isAbsolute, relative, resolve, sep } from "node:path"
 
+/** True when `child` is `parent` or lies under it (both absolute). */
+function isUnder(parent: string, child: string): boolean {
+  if (child === parent) return true
+  return child.startsWith(parent.endsWith(sep) ? parent : parent + sep)
+}
+
 /**
- * True when `p` is an acceptable edit target for a restricted subagent:
- * - inside the project root and under a configured write root,
- * - a root-level file (e.g. `research.toml`, `README.md`), or
- * - the harness state dir.
+ * True when `p` is an acceptable edit target for a restricted agent:
+ * - the harness state dir (always), the OS temp dir, or a configured extra root;
+ * - any path inside the project root (any depth — no directory layout assumed).
  *
- * Paths outside the project root are allowed too, so subagents can touch
- * `/tmp` and external tooling without being blocked. An empty path is allowed.
+ * An empty path is allowed. Paths outside the project root are allowed when they
+ * fall under the state dir, the temp dir, or an absolute `write_roots` entry;
+ * otherwise they are denied (so a subagent stays in its project).
  */
 export function isWithinWriteRoots(
   root: string,
@@ -19,17 +31,26 @@ export function isWithinWriteRoots(
 ): boolean {
   if (!p) return true
   const abs = isAbsolute(p) ? p : resolve(root, p)
+
+  const state = resolve(root, stateDir)
+  if (isUnder(state, abs)) return true
+  if (isUnder(tmpdir(), abs)) return true
+  for (const r of writeRoots) {
+    if (isAbsolute(r) && isUnder(resolve(r), abs)) return true
+  }
+
   const rel = relative(root, abs)
   if (rel === "") return true
-  if (rel.startsWith("..") || isAbsolute(rel)) return true // outside the project root
+  if (rel.startsWith("..") || isAbsolute(rel)) return false // outside the project root
+
   const parts = rel.split(sep)
   if (parts.length === 1) return true // root-level file
-  const top = parts[0]
-  if (top === stateDir) return true
-  return writeRoots.includes(top)
+  if (writeRoots.length === 0) return true // no layout restriction
+  return writeRoots.includes(parts[0])
 }
 
 /** Human-readable reason a path was rejected, for the deny message. */
 export function writeScopeHint(writeRoots: string[]): string {
-  return `allowed: ${writeRoots.join(", ")}/, root-level files, or ${"the state dir"}`
+  const base = "any path under the project, root-level files, the state dir, or the temp dir"
+  return writeRoots.length ? `allowed: ${base}, or write_roots (${writeRoots.join(", ")})` : `allowed: ${base}`
 }

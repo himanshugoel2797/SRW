@@ -1,8 +1,8 @@
 // Config for the research mode.
 //
 // No marker file: the plugin is global and `research` is a primary agent you
-// select like `build`/`plan`. Defaults live here; the Python interpreter is
-// auto-detected so no per-project file is needed.
+// select like `build`/`plan`. Defaults live here and are domain-agnostic; the
+// interpreter/test command are auto-detected so no per-project file is needed.
 
 import { existsSync } from "node:fs"
 import { join } from "node:path"
@@ -18,10 +18,12 @@ export interface ResearchConfig {
     subagentSteps: Record<string, number>
   }
   paths: { writeRoots: string[]; stateDir: string }
-  env: { python: string }
+  env: { python: string; test: string[] }
 }
 
-const DEFAULT_WRITE_ROOTS = ["src", "scripts", "runs", "docs", "tests", "notes", "specs"]
+// Empty = no assumed directory layout: any path inside the project root is
+// writable. Non-empty = an extra allowlist (top-level names, or absolute paths).
+const DEFAULT_WRITE_ROOTS: string[] = []
 
 const DEFAULT_STEPS: Record<string, number> = {
   architect: 20,
@@ -35,17 +37,49 @@ const DEFAULT_STEPS: Record<string, number> = {
 /** Prefer a project-local interpreter so `run`/`run_tests` just work. */
 function detectPython(root: string, override?: string): string {
   if (override) return override
-  for (const p of [".env/bin/python", ".venv/bin/python", "venv/bin/python"]) {
+  const venv = process.env.VIRTUAL_ENV
+  const rels = [
+    ".env/bin/python",
+    ".venv/bin/python",
+    "venv/bin/python",
+    ".env/Scripts/python.exe",
+    ".venv/Scripts/python.exe",
+    "venv/Scripts/python.exe",
+  ]
+  if (venv) for (const r of ["bin/python", "Scripts/python.exe"]) {
+    const abs = join(venv, r)
+    if (existsSync(abs)) return abs
+  }
+  for (const p of rels) {
     const abs = join(root, p)
     if (existsSync(abs)) return abs
   }
   return "python3"
 }
 
+/** The project's test command, so `run_tests` is not pytest-only. */
+function detectTest(root: string, python: string, override?: string[]): string[] {
+  if (override && override.length) return override
+  const has = (f: string) => existsSync(join(root, f))
+  if (has("Cargo.toml")) return ["cargo", "test", "--quiet"]
+  if (has("go.mod")) return ["go", "test", "./..."]
+  if (has("package.json")) return ["npm", "test", "--silent"]
+  if (
+    has("pyproject.toml") ||
+    has("setup.py") ||
+    has("setup.cfg") ||
+    has("pytest.ini") ||
+    has("tox.ini")
+  )
+    return [python, "-m", "pytest", "-q"]
+  return [python, "-m", "pytest", "-q"]
+}
+
 export function loadConfig(ctx: any): ResearchConfig {
   const root: string = ctx?.location?.directory ?? process.cwd()
   const o: Record<string, any> = ctx?.options ?? {}
   const compound = String(o.compound_shell ?? "ask")
+  const python = detectPython(root, o.python)
   return {
     root,
     models: o.models ?? {},
@@ -58,8 +92,8 @@ export function loadConfig(ctx: any): ResearchConfig {
     },
     paths: {
       writeRoots: (o.write_roots as string[]) ?? DEFAULT_WRITE_ROOTS,
-      stateDir: String(o.state_dir ?? ".srw-research"),
+      stateDir: String(o.state_dir ?? ".research"),
     },
-    env: { python: detectPython(root, o.python) },
+    env: { python, test: detectTest(root, python, o.test_command as string[]) },
   }
 }

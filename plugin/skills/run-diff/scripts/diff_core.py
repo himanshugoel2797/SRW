@@ -26,7 +26,7 @@ _SRW_SCRIPTS = Path(__file__).resolve().parents[2] / "srw-analysis" / "scripts"
 if _SRW_SCRIPTS.is_dir() and str(_SRW_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(_SRW_SCRIPTS))
 
-IGNORE = {".git", "__pycache__", ".srw-research", ".pytest_cache"}
+IGNORE = {".git", "__pycache__", ".research", ".srw-research", ".pytest_cache"}
 
 
 def diff_configs(parent: dict, child: dict, path: str = "") -> list[dict]:

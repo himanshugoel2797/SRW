@@ -1,8 +1,8 @@
 # Architecture
 
-A marker-gated OpenCode v2 plugin that gives a project a disciplined set of
-subagents and skills for SRW / physical-optics research. This document is the
-design of record.
+A global OpenCode v2 plugin that gives a project a disciplined set of subagents
+and skills for producing *verifiable* results. It is domain-agnostic; the shipped
+`srw-*` skills are a physical-optics pack. This document is the design of record.
 
 ## Principles
 
@@ -22,8 +22,8 @@ design of record.
 
 `setup(ctx)` registers a `research` primary agent, restricted subagents, skills,
 and enforcement tools/hooks globally. You select `research` for a session. Config
-is built-in defaults (+ optional plugin `options`); the Python interpreter is
-auto-detected. No marker, no commands.
+is built-in defaults (+ optional plugin `options`); the interpreter and test
+command are auto-detected. No marker, no commands.
 
 ## Components
 
@@ -32,7 +32,8 @@ auto-detected. No marker, no commands.
 - `exec.ts` — argv exec via `Bun.spawn`; writes the complete stdout+stderr to
   `state_dir/logs/<id>.log`; returns exit code + head/tail + log_path. Also
   `git`/`treeHash` helpers.
-- `paths.ts` — write-scope predicate backing `paths.write_roots` enforcement.
+- `paths.ts` — write-scope predicate: confined subagents may edit any path in the
+  project; writes outside are denied (temp/`write_roots` excepted).
 - `tools.ts` — `run`, `log`, `run_tests`, `record`; appends rich provenance
   (argv, cwd, exit code, timeout, duration, log path) for every execution.
 - `hooks.ts` — `permission.evaluate` (deny/ask: compound shell, destructive ops,
@@ -64,9 +65,9 @@ oracle → independent implement → verify against the oracle → select**:
 
 - **No chaining**: `run` is argv-only. A compound `shell` command (scanner yields
   >1 resource) is `ask`/`deny` per `limits.compound_shell`, for research agents.
-- **Write scope**: restricted subagents may only `edit` under `paths.write_roots`
-  (root-level files and the state dir excepted); `deny`, so the auto-approver
-  cannot mask it.
+- **Write scope**: a confined subagent may `edit` any path inside the project;
+  writes outside it are `deny` (temp dir and absolute `write_roots` excepted), so
+  the auto-approver cannot mask it. The orchestrating `research` agent is free.
 - **Timeouts**: `run`/`run_tests` default to `limits.run_gate_seconds`; a hung
   command is killed and reported (`timed_out`), never blocks the task.
 - **Log preservation**: full logs on disk; the model sees a bounded tail; `log`
