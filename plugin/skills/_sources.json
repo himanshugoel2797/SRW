@@ -26,6 +26,12 @@
       "id": "srw-build",
       "files": ["srw-build/SKILL.md"],
       "derived_from": ["CMakeLists.txt", "env/python/setup.py", "README.md", ".github/workflows"]
+    },
+    {
+      "id": "srw-analysis",
+      "source": "https://github.com/himanshugoel2797/diffman (MIT)",
+      "files": ["srw-analysis/SKILL.md", "srw-analysis/scripts/*.py"],
+      "derived_from": ["src/diffman/srw_loaders.py", "src/diffman/renderers.py"]
     }
   ]
 }
