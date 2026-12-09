@@ -19,4 +19,4 @@ Honesty rules:
 - Separate "it runs" from "it is numerically correct".
 - State limitations and what was not validated.
 
-Compile with `latexmk` via `run`.
+Compile the draft if needed (e.g. `latexmk`) via `run`.
