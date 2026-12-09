@@ -49,3 +49,11 @@ plugin/
   skills/*/SKILL.md
 research.toml     marker + config
 ```
+
+## License
+
+MIT — see [LICENSE](LICENSE).
+
+`plugin/skills/srw-analysis` and `plugin/skills/run-diff` are adapted from the
+MIT-licensed [diffman](https://github.com/himanshugoel2797/diffman) project.
+
