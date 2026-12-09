@@ -1,6 +1,6 @@
 ---
 name: Literature
-description: How to search and cite literature for SRW / physical-optics research.
+description: How to search and cite literature (journals, preprints, DOI/BibTeX) — domain-agnostic.
 ---
 
 Sources, in preference order:

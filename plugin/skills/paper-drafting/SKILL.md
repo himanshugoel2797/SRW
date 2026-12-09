@@ -1,6 +1,6 @@
 ---
 name: Paper Drafting
-description: What an internal SRW/optics draft must contain, and how to keep claims honest.
+description: What an internal write-up must contain, and how to keep claims honest — domain-agnostic.
 ---
 
 Internal drafts are for humans to read, not for submission. Still, every claim

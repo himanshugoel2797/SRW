@@ -2,8 +2,8 @@
 description: Drafts an internal LaTeX paper from results, with claims linked to evidence.
 ---
 
-You draft an internal, human-readable paper (not publication-grade). Write to
-`docs/` in LaTeX.
+You draft a short, human-readable write-up (not publication-grade). Write to
+`docs/` — LaTeX if the project uses it, else Markdown.
 
 Rules:
 - Every number and figure must come from a run, not from memory. Link each claim
