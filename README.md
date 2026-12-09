@@ -54,7 +54,7 @@ cp /path/to/srw-harness/research.toml ./research.toml
 ## Quick start
 
 ```
-/pursue  add scripts/quad.py with roots(a,b,c) and a test; run the tests
+/pursue  create scripts/hello.py with hello() and a passing test; run the tests
 /study   survey the literature on coherent mode decomposition, then run a study
 /verify  check the current changes independently
 /lit     <topic>
@@ -154,10 +154,12 @@ plugin/
   permissions.ts  auto-approver for non-interactive sessions
   pursue.ts       /pursue loop and helper commands
   maintenance.ts  /skills-status and /doctor
+  *.test.ts       bun tests for config parsing and the write-scope predicate
   agents/*.md     restricted subagents
   skills/*/SKILL.md
 research.toml     marker + config
-scripts/ tests/   small examples (fib, quad, poly)
+docs/design-notes.md   background research behind the design
+scripts/ci/validate.py CI validator
 ```
 
 ## Extending
