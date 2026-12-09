@@ -25,6 +25,11 @@ function provRecords(cfg: ResearchConfig): any[] {
   }
 }
 
+/** Tolerate either envelope field name for the event type/payload. */
+function eventOf(ev: any): { type: string; data: any } {
+  return { type: ev?.type ?? ev?.event ?? "", data: ev?.data ?? ev?.properties ?? {} }
+}
+
 /** Nudge a research session once if it goes idle with work done but no PASS verdict. */
 export function registerCompletionGate(ctx: any, cfg: ResearchConfig) {
   if (cfg.limits.requireVerdict === false) return undefined
@@ -37,8 +42,7 @@ export function registerCompletionGate(ctx: any, cfg: ResearchConfig) {
         types: ["session.created", "session.idle"],
         signal: controller.signal,
       })) {
-        const type: string = (ev as any).type ?? ""
-        const d: any = (ev as any).data ?? {}
+        const { type, data: d } = eventOf(ev)
         if (type === "session.created") {
           if (d.info?.agent === "research") primary.add(d.sessionID)
           continue
@@ -83,8 +87,7 @@ export function registerAutoApprover(ctx: any, cfg: ResearchConfig) {
         types: ["permission.asked", "session.created", "session.updated"],
         signal: controller.signal,
       })) {
-        const type: string = (ev as any).type ?? ""
-        const d: any = (ev as any).data ?? {}
+        const { type, data: d } = eventOf(ev)
         if (type.startsWith("session.")) {
           const agent = d.info?.agent
           if (agent && RESEARCH_AGENTS.has(agent)) researchSessions.add(d.sessionID)
