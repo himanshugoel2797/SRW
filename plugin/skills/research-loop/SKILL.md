@@ -1,32 +1,35 @@
 ---
 name: Research Loop
-description: The general research process — pin the scope, ground the problem in a fixture and a trusted reference, implement independently, verify against real numbers, select. Domain-agnostic.
+description: The general research process — reconnoitre, pin the scope, ground the problem in a fixture and a trusted reference, implement independently, validate, falsify, verify against real numbers, select, write up. Domain-agnostic.
 ---
 
 Results are **verifiable** or they are worthless. The model is not the point; the
 **fixture**, the **trusted reference**, and the **oracle** are. This is the process
 for *any* task — the concrete domain only fills in the blanks.
 
-**Start by delegating to the `architect`** to write the spec — do not implement
-first. Then `implementer`, `oracle`, `verifier`.
+The shape is how a working researcher actually moves: **reconnoitre → hypothesise →
+spec → implement → validate → falsify → verify → write up.**
 
-## 0. Pin the scope — ask, don't assume
+## 0. Reconnoitre, then pin the scope
 
-Open-ended tasks ("improve X") are under-specified. Ask the user 2–4 concrete
-questions (`question` tool) before speccing: what kind of improvement? what must
-not change? what is the success criterion, and on what fixture? If you cannot ask,
-state the assumption. Do not silently invent scope.
+Look before you spec: read the relevant code and the **existing examples/machinery**
+the work must fit; read the prior art (`researcher`); run a quick dirty probe; form
+a rough expectation of the answer. The fixture comes from here.
 
+Then, if the task is open-ended ("improve X"), ask the user 2–4 concrete questions
+(`question` tool) before speccing: what kind of improvement? what must not change?
+what is the success criterion, and on what fixture? A well-scoped task may skip the
+questions. If you cannot ask, state the assumption. Never silently invent scope.
 For an open-ended improvement, enumerate 2–3 candidate approaches and justify the
 pick before speccing.
 
 ## 1. Spec first (the contract)
 
-`specs/<task>.md`, via the `architect`, must contain: **Goal**; **Contract**
-(interfaces, files, a **style anchor** — "follow `<existing file>`");
-**Constraints**; **Definition of done**; **Fixture** (the concrete inputs);
-**Reference** (the trusted ground truth, not written by the solver);
-**Properties**; **Tolerances**.
+The spec (default `specs/<task>.md`, or the path the task names), via the
+`architect`, must contain: **Goal**; **Contract** (interfaces, files, a **style
+anchor** — "follow `<existing file>`"); **Constraints**; **Definition of done**;
+**Fixture** (the concrete inputs); **Reference** (the trusted ground truth, not
+written by the solver); **Properties**; **Tolerances**.
 
 ## 2. How to tell if something is correct
 
@@ -40,35 +43,45 @@ wrong solution. If there is no trusted reference, build one before implementing.
 ## 3. Implement — independently, from the spec
 
 Delegate to `implementer` with the **spec, not the solution**. It follows the style
-anchor and does not invent interfaces. Hard task or first attempt misses → 2–3
-**independent** attempts; keep the one that passes (best-of-N).
+anchor and does not invent interfaces. On a miss, change one thing and re-run the
+narrowest check; keep the passing attempt with a one-line rationale.
 
 ## 4. Oracle — grounded numbers
 
 Delegate to `oracle` (independent; writes only verification scripts). It builds the
 fixture + reference + comparison + property checks and reports `ORACLE: PASS/FAIL`
-with commands and numbers.
+with commands and numbers. Route the strongest applicable checks through the
+`validation` skill (analytic ground truth, convergence, invariants, cost) as oracle
+properties — but only where the domain has them.
 
-## 5. Verify — independent judgement
+## 5. Falsify — independent cross-check
+
+Have `physics-critic` attack the result and demand the **independent cross-check**:
+an analytic limit, or a *second* implementation (a same-code reference inherits
+shared bugs). A claim that survives an adversary is the only claim worth keeping.
+
+## 6. Verify — independent judgement
 
 Delegate to `verifier` (read-only). It judges whether the oracle is *sound*
 (grounded, discriminating), null-world and tamper checks, re-runs, ends
 `VERDICT: PASS/FAIL`. Only PASS is done.
 
-## 6. Select
+## 7. Select and write up
 
-Keep the attempt that passes; report the commands and the numbers.
+Keep the attempt that passes; report the commands and the numbers. Have `drafter`
+produce a short artifact whose claims link to the runs that produced them.
 
 ## Two general rules
 
-- **Do not leak the method.** For an independent replication, give the *problem*,
-  not the method: naming the cost, the free parameter, or the scheme hands over the
-  answer.
+- **Withhold the *solution*, not the prior art.** For an independent replication,
+  give the *problem* and the rigor bar; let the agent read the existing machinery
+  and examples freely. Do not leak the *method*: naming the cost, the free
+  parameter, or the scheme hands over the answer.
 - **Use the existing machinery / examples**, not a hand-rolled re-implementation.
 
 ## Discipline the harness enforces
 
 - `run` is argv-only; `run_tests` is cached; full logs are kept; provenance is
   appended.
-- The verifier cannot edit; subagents are confined to `paths.write_roots`.
+- The verifier cannot edit; a confined subagent may only edit inside the project.
 - State (spec + status) lives in files, not in one context window.

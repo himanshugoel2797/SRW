@@ -47,19 +47,21 @@ command are auto-detected. No marker, no commands.
 
 Hygiene (logs, caching, permissions) is necessary but not sufficient. What makes
 autonomous work land is the *task interface*: a **contract** and a
-**machine-checkable oracle**. The `research-loop` skill encodes this — **spec →
-oracle → independent implement → verify against the oracle → select**:
+**machine-checkable oracle**. The `research-loop` skill encodes this — **reconnoitre
+→ spec → independent implement → oracle → falsify → verify → write up**:
 
-- `architect` writes `specs/<task>.md`: goal, exact interfaces, a **style anchor**
+- `architect` writes the spec: goal, exact interfaces, a **style anchor**
   (`follow <file>`), constraints, definition of done, and the **oracle**.
 - The oracle is ground truth and the solver must not be able to fake it — prefer
-  something the solver did not write (the existing implementation, the real tool).
+  something the solver did not write (the existing implementation, the real tool,
+  an analytic limit).
 - `implementer` works from the spec, not the solution.
+- `physics-critic` demands the **independent cross-check** before the verifier
+  (a same-code reference inherits shared bugs).
 - `verifier` is read-only and runs the **oracle**, not the implementer's tests;
-  it ends `VERDICT: PASS/FAIL`. Independent attempts (best-of-N) are kept only if
-  they pass.
-- `skills/*/SKILL.md` — `research-loop`, `srw-*`, `validation`, `paper-drafting`,
-  `literature`.
+  it ends `VERDICT: PASS/FAIL`. A failed attempt's diagnosis feeds the next attempt.
+- `skills/*/SKILL.md` — `research-loop`, `validation`, `paper-drafting`,
+  `literature`, and the `srw-*` pack.
 
 ## Enforcement details
 
