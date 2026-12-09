@@ -34,14 +34,20 @@ export async function execCapture(
       env: { ...process.env, ...(opts.env ?? {}) },
       stdout: "pipe",
       stderr: "pipe",
+      detached: true, // own process group, so we can kill the whole tree
     })
     let timer: ReturnType<typeof setTimeout> | null = null
     if (opts.timeoutMs && opts.timeoutMs > 0) {
       timer = setTimeout(() => {
         timedOut = true
+        // Kill the process group (children may hold the pipes); fall back to the pid.
         try {
-          proc.kill()
-        } catch {}
+          process.kill(-proc.pid, "SIGKILL")
+        } catch {
+          try {
+            proc.kill()
+          } catch {}
+        }
       }, opts.timeoutMs)
     }
     ;[out, err] = await Promise.all([
