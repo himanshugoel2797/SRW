@@ -90,6 +90,7 @@ export function registerTools(ctx: any, cfg: ResearchConfig) {
           session: context.sessionID,
           cwd,
           argv,
+          tree_hash: treeHash(cfg.root),
           exit_code: res.code,
           timed_out: res.timedOut,
           duration_s: +(res.durationMs / 1000).toFixed(3),

@@ -13,3 +13,4 @@ __pycache__/
 # editor / os
 .DS_Store
 *.swp
+.research/

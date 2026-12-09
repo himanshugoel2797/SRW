@@ -17,12 +17,13 @@ apply:
 
 - **Tests are throttled and cached** (content-addressed) — no wasteful re-runs.
 - **Logs are never lost** — full stdout/stderr to disk; the model sees a bounded tail.
-- **No shell chaining by default** — one program per call, real exit codes.
-- **Subagents are restricted and budgeted**, and a **read-only verifier** that
-  cannot tamper decides "done".
-- **Auto git checkpoints** and **provenance records** for every run (command,
-  cwd, exit code, duration, log path).
-- **Everything is reproducible**: code hash, params, logs, outputs.
+- **`run` is argv-only** — one program per call, real exit codes; a compound
+  `shell` command is flagged.
+- **Subagents are restricted and budgeted**, and a **verifier that cannot edit**
+  decides "done".
+- **Git identity/init ensured** and **provenance records** for every run (command,
+  cwd, exit code, duration, log path, tree hash).
+- **Everything is reproducible**: code hash (tree hash), params, logs, outputs.
 
 ## How it works
 

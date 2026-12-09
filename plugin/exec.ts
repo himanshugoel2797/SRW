@@ -96,15 +96,33 @@ const GIT_ID = ["-c", "user.email=harness@local", "-c", "user.name=research-harn
 
 /** Initialise a git repo (and a sane .gitignore) if the project has none. */
 export function ensureGitRepo(root: string, stateDir: string): void {
-  if (git(root, ["rev-parse", "--git-dir"]).code === 0) return
-  git(root, ["init", "-q"])
-  const ignore = join(root, ".gitignore")
-  if (!existsSync(ignore)) {
-    writeFileSync(
-      ignore,
-      [stateDir + "/", "__pycache__/", "*.py[cod]", ".pytest_cache/", ".env/", ".venv/", ""].join("\n"),
-    )
+  if (git(root, ["rev-parse", "--git-dir"]).code !== 0) {
+    git(root, ["init", "-q"])
+    const ignore = join(root, ".gitignore")
+    if (!existsSync(ignore)) {
+      writeFileSync(
+        ignore,
+        [stateDir + "/", "__pycache__/", "*.py[cod]", ".pytest_cache/", ".env/", ".venv/", ""].join("\n"),
+      )
+    }
   }
+  ensureIgnored(root, stateDir)
+}
+
+/** Make sure the harness state dir is git-ignored (else logs pollute the cache key). */
+function ensureIgnored(root: string, stateDir: string): void {
+  const ignore = join(root, ".gitignore")
+  const line = stateDir.replace(/\/$/, "") + "/"
+  let text = ""
+  try {
+    text = existsSync(ignore) ? readFileSync(ignore, "utf8") : ""
+  } catch {}
+  const present = text.split(/\r?\n/).some((l) => l.trim() === line || l.trim() === stateDir)
+  if (present) return
+  const sep = text && !text.endsWith("\n") ? "\n" : ""
+  try {
+    writeFileSync(ignore, text + sep + line + "\n")
+  } catch {}
 }
 
 /** Commit with a guaranteed identity (independent of ambient git config). */

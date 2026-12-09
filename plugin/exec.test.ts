@@ -1,9 +1,21 @@
 import { expect, test } from "bun:test"
-import { mkdtempSync, writeFileSync } from "node:fs"
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
-import { treeHash } from "./exec"
+import { ensureGitRepo, treeHash } from "./exec"
+
+test("ensureGitRepo appends the state dir to an existing .gitignore (idempotent)", () => {
+  const root = mkdtempSync(join(tmpdir(), "rh-ign-"))
+  writeFileSync(join(root, ".gitignore"), "node_modules/\n")
+  ensureGitRepo(root, ".research")
+  const text = readFileSync(join(root, ".gitignore"), "utf8")
+  expect(text).toContain(".research/")
+  expect(text).toContain("node_modules/")
+  ensureGitRepo(root, ".research")
+  const count = readFileSync(join(root, ".gitignore"), "utf8").split(/\r?\n/).filter((l) => l.trim() === ".research/").length
+  expect(count).toBe(1)
+})
 
 test("treeHash changes when an untracked file's content changes", () => {
   const root = mkdtempSync(join(tmpdir(), "rh-hash-"))
