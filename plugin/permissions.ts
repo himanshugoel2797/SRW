@@ -43,6 +43,12 @@ function locationOf(d: any): string | undefined {
   return typeof loc === "string" ? loc : loc?.directory
 }
 
+/** True when the event belongs to a different project directory than cfg.root. */
+function isForeign(cfg: ResearchConfig, d: any): boolean {
+  const dir = locationOf(d)
+  return !!dir && !!cfg.root && resolve(dir) !== resolve(cfg.root)
+}
+
 /** Nudge a research session once if it goes idle with work done but no PASS verdict. */
 export function registerCompletionGate(ctx: any, cfg: ResearchConfig) {
   if (cfg.limits.requireVerdict === false) return undefined
@@ -58,7 +64,7 @@ export function registerCompletionGate(ctx: any, cfg: ResearchConfig) {
         const { type, data: d } = eventOf(ev)
         if (type === "session.created" || type === "session.agent.selected") {
           const sid = d.sessionID
-          if (agentOf(d) === "research") primary.add(sid)
+          if (agentOf(d) === "research" && !isForeign(cfg, d)) primary.add(sid)
           else primary.delete(sid)
           continue
         }
@@ -93,10 +99,6 @@ export function registerAutoApprover(ctx: any, cfg: ResearchConfig) {
   const controller = new AbortController()
   const research = new Set<string>()
   const nonResearch = new Set<string>()
-  const foreign = (d: any) => {
-    const dir = locationOf(d)
-    return !!dir && !!cfg.root && resolve(dir) !== resolve(cfg.root)
-  }
   void (async () => {
     try {
       for await (const ev of ctx.event.subscribe({
@@ -107,7 +109,7 @@ export function registerAutoApprover(ctx: any, cfg: ResearchConfig) {
         if (type === "session.created" || type === "session.agent.selected") {
           const sid = d.sessionID
           const agent = agentOf(d)
-          if (sid && agent && RESEARCH_AGENTS.has(agent) && !foreign(d)) research.add(sid)
+          if (sid && agent && RESEARCH_AGENTS.has(agent) && !isForeign(cfg, d)) research.add(sid)
           else if (sid) nonResearch.add(sid)
           continue
         }
