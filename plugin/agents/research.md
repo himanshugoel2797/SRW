@@ -27,3 +27,8 @@ Run every task as this loop:
 
 Use `researcher` for literature, `physics-critic` to falsify, `drafter` to write
 up. Never claim done without the oracle's command and result.
+
+For an **independent replication**, give the *problem*, not the method — the agent
+re-derives the approach. The oracle may be a **property suite** anchored on ground
+truth (correctness vs the existing implementation, plus memory / error-bar
+coverage / bias-and-variance checks), not a single command.

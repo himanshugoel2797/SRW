@@ -63,33 +63,42 @@ truth — an existing implementation, a real tool, a test). If you don't, the
 `architect` will find or build one first. Without an oracle you're just grading
 the agent's homework.
 
-### Example — build something
+### Example — independent research replication (the point)
+
+Reproduce the **research**, not just the artifact: give the *problem* and the
+rigor bar, **not the method**. The agent re-derives the approach; the **oracle**
+decides.
+
+```
+> SRW's dense CMD (srwl_wfr_cmd) forms an N×N CSD — O(N²) memory. Improve it:
+  consider approaches, pick the best-suited, implement it as an
+  srwpy/uti_math_eigen.py-style SRW module, and validate rigorously against SRW's
+  own dense CMD — including error information and bias checks.
+  Don't read the existing work until it passes.
+```
+
+Oracle — and `srwl_wfr_cmd` alone is only correctness:
+
+- **correctness** — must reproduce SRW's dense CMD (eigenpairs/subspace within
+  tolerance); the solver did not write it.
+- **memory** — never forms N×N.
+- **error bars** — the reported error must track the true error (coverage).
+- **bias** — any multilevel/estimator scheme must be unbiased (trial-mean → truth)
+  and reduce variance at matched cost.
+
+The method *name* is not the oracle; matching ground truth + the property checks
+is. `architect` writes this spec; `implementer` derives; `verifier` runs the
+oracle (2–3 independent attempts, keep the one that passes).
+
+### Example — a small task
 
 ```
 > Add roots(a,b,c) in scripts/quad.py returning the two real roots, plus a test.
   Follow the pattern in scripts/fib.py.
 ```
 
-What happens (all visible):
-
-1. `architect` writes `specs/quad.md` — goal, exact signatures, style anchor
-   (`follow scripts/fib.py`), definition of done, and the oracle
-   (`pytest tests/test_quad.py`).
-2. `implementer` implements from the spec and runs the check.
-3. `verifier` runs the **oracle**, tries to falsify it, ends `VERDICT: PASS`.
-4. On `FAIL`, a fresh attempt; keep the one that passes.
-
-### Example — independently replicate existing work
-
-```
-> Independently redo the randomized Nyström CMD as an srwpy/uti_math_nystrom.py-style
-  module, faithful to uti_math_eigen.py conventions, with real emission.
-  Oracle = SRW's srwl_wfr_cmd. Don't read my implementation until after it works.
-```
-
-`architect` pins the **style anchor** (`uti_math_eigen.py`) and the **oracle**
-(`srwl_wfr_cmd`); `implementer` derives it from the spec; `verifier` runs the SRW
-oracle; independent attempts are kept only if the oracle accepts them.
+Same loop: `specs/quad.md` with style anchor (`scripts/fib.py`) and oracle
+(`pytest tests/test_quad.py`); `implementer`; `verifier` ends `VERDICT: PASS`.
 
 ### Example — use one subagent
 
