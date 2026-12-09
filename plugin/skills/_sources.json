@@ -38,6 +38,18 @@
       "source": "https://github.com/himanshugoel2797/diffman (MIT)",
       "files": ["run-diff/SKILL.md", "run-diff/scripts/*.py"],
       "derived_from": ["src/diffman/server.py (diff_configs, _compute_artifact_diff, _array_diff)"]
+    },
+    {
+      "id": "srw-propagation",
+      "source": "https://himanshugoel2797.github.io/SRW",
+      "files": ["srw-propagation/SKILL.md"],
+      "derived_from": ["knowledge/propagation_parameters", "knowledge/coordinate_conventions", "optical_elements/drift", "optical_elements/mirrors"]
+    },
+    {
+      "id": "srw-tuning",
+      "source": "https://github.com/himanshugoel2797/srw_pp_agent",
+      "files": ["srw-tuning/SKILL.md"],
+      "derived_from": ["resources/tuning_heuristics.md", "resources/diagnostic_patterns.md", "resources/idealization_guide.md", "analysis/estimator.py", "simulation/convergence.py"]
     }
   ]
 }

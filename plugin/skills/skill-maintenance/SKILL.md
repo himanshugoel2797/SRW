@@ -47,6 +47,11 @@ written from memory. When SRW changes, re-derive them. Provenance lives in
 `diffman` project (MIT), `src/diffman/srw_loaders.py` + `renderers.py` + `server.py`
 (diff helpers); re-copy if diffman's loaders/diff change.
 
+`plugin/skills/srw-propagation/` derives from the SRW docs site
+(`himanshugoel2797.github.io/SRW`); `plugin/skills/srw-tuning/` derives from the
+`srw_pp_agent` repo's tuning resources. Re-derive if those move. The simplified
+beamline **JSON** in `srw_pp_agent` is its own convention (not covered here).
+
 ## Rules
 
 - Derived content must cite the source; never invent APIs or signatures.
