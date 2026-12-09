@@ -6,6 +6,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![OpenCode v2](https://img.shields.io/badge/opencode-v2-blue)
+[![ci](https://github.com/himanshugoel2797/srw-harness/actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
 
 ## Why
 
