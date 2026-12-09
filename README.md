@@ -177,10 +177,12 @@ subagents unblocked (`limits.auto_approve`), scoped so `build`/`plan` is untouch
 `run`/`run_tests` are capped by `limits.run_gate_seconds` (override with
 `timeout_s`), so a hung command cannot hang the task.
 
-**Honest scope:** the write-scope and spec gates check the `edit`/`write` tools.
-`run`/`shell` execute arbitrary programs, which can write anywhere the OS allows —
-so the gates are a strong default, not a sandbox. Destructive ops are `ask`, but
-the auto-approver approves them in non-interactive runs (a flag, not a human).
+**Honest scope:** the write-scope and spec gates check the `edit`/`write` tools
+(and, for the spec gate, `run`/`run_tests`/`shell`). `run`/`shell` execute arbitrary
+programs, which can write anywhere the OS allows — so the gates are a strong
+default, not a sandbox. Confinement is **write-only**: reads may reach outside the
+project. Destructive ops are `ask`, but the auto-approver approves them in
+non-interactive runs (a flag, not a human).
 
 ## Configuration
 
