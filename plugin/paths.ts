@@ -16,13 +16,13 @@ function isUnder(parent: string, child: string): boolean {
 
 /**
  * True when `p` is an acceptable edit target for a restricted agent:
- * - any path inside the project root (any depth — no directory layout assumed);
- * - the OS temp dir, or a configured extra root.
+ * - any path inside the project root (any depth — no directory layout assumed),
+ *   subject to `writeRoots` when non-empty;
+ * - outside the project: the OS temp dir or an absolute `write_roots` entry.
  *
- * The harness state dir is **excluded**: the harness itself writes logs, cache,
- * and provenance there, so agents editing it would let them tamper with evidence.
- * An empty path is allowed. Paths outside the project root are allowed only under
- * the temp dir or an absolute `write_roots` entry.
+ * The harness state dir is **excluded** (the harness writes logs/cache/provenance
+ * there, so agents editing it could tamper with evidence). An empty path is
+ * allowed.
  */
 export function isWithinWriteRoots(
   root: string,
@@ -33,21 +33,22 @@ export function isWithinWriteRoots(
   if (!p) return true
   const abs = isAbsolute(p) ? p : resolve(root, p)
 
-  const state = resolve(root, stateDir)
-  if (isUnder(state, abs)) return false // harness-owned
+  if (isUnder(resolve(root, stateDir), abs)) return false // harness-owned
+
+  const rel = relative(root, abs)
+  const insideRoot = rel === "" || (!rel.startsWith(".." + sep) && rel !== ".." && !isAbsolute(rel))
+  if (insideRoot) {
+    const parts = rel.split(sep)
+    if (parts.length === 1) return true // root-level file
+    if (writeRoots.length === 0) return true // no layout restriction
+    return writeRoots.includes(parts[0])
+  }
+
   if (isUnder(tmpdir(), abs)) return true
   for (const r of writeRoots) {
     if (isAbsolute(r) && isUnder(resolve(r), abs)) return true
   }
-
-  const rel = relative(root, abs)
-  if (rel === "") return true
-  if (rel === ".." || rel.startsWith(".." + sep) || isAbsolute(rel)) return false // outside the project root
-
-  const parts = rel.split(sep)
-  if (parts.length === 1) return true // root-level file
-  if (writeRoots.length === 0) return true // no layout restriction
-  return writeRoots.includes(parts[0])
+  return false
 }
 
 /** Human-readable reason a path was rejected, for the deny message. */

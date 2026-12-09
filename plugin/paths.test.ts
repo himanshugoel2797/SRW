@@ -1,4 +1,7 @@
 import { expect, test } from "bun:test"
+import { mkdtempSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 
 import { isWithinWriteRoots } from "./paths"
 
@@ -41,4 +44,12 @@ test("write_roots is an opt-in extra restriction / escape hatch", () => {
 
 test("empty path is allowed", () => {
   expect(ok("")).toBe(true)
+})
+
+test("a project under the temp dir still respects write_roots", () => {
+  const root = mkdtempSync(join(tmpdir(), "rh-proj-")) // /tmp/...
+  const allow = (p: string) => isWithinWriteRoots(root, ["src"], ".research", p)
+  expect(allow(join(root, "src", "x.py"))).toBe(true)
+  expect(allow(join(root, "vendor", "x.py"))).toBe(false) // not swallowed by the temp rule
+  expect(allow(join(tmpdir(), "elsewhere.txt"))).toBe(true)
 })
