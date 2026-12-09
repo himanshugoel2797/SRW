@@ -21,8 +21,8 @@ async function drive(provLines: any[]) {
   writeFileSync(sp.provPath, provLines.map((l) => JSON.stringify(l)).join("\n") + "\n")
   const calls: any[] = []
   const events = [
-    { type: "session.created", data: { sessionID: "s1", info: { agent: "research" } } },
-    { type: "session.idle", data: { sessionID: "s1" } },
+    { type: "session.created", properties: { sessionID: "s1", info: { agent: "research" } } },
+    { type: "session.idle", properties: { sessionID: "s1" } },
   ]
   const ctx = {
     event: { subscribe: () => (async function* () { for (const e of events) yield e })() },
