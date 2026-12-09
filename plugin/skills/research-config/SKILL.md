@@ -20,7 +20,8 @@ in `~/.config/opencode/opencode.jsonc` under the plugin's `options`.
         "max_test_runs_per_task": 6,
         "run_gate_seconds": 600,
         "compound_shell": "ask",
-        "auto_approve": true
+        "auto_approve": true,
+        "require_spec": true
       } }
   ]
 }
@@ -41,7 +42,9 @@ in `~/.config/opencode/opencode.jsonc` under the plugin's `options`.
 - `state_dir` — logs, cache, provenance (git-ignored). Default `.research`.
 - `run_gate_seconds` — default `run`/`run_tests` timeout.
 - `compound_shell` — `allow` | `ask` | `deny` for `a && b`, `a | b`.
-- `auto_approve` — auto-approve asks in non-interactive subagent sessions.
+- `auto_approve` — auto-approve asks in non-interactive research subagent sessions.
+- `require_spec` — deny `implementer`/`oracle`/`drafter` writes until a spec exists
+  (the spec-before-code gate).
 
 ## Notes
 

@@ -186,7 +186,8 @@ No config file. Defaults are built in; override globally via plugin `options` in
         "max_test_runs_per_task": 6,
         "run_gate_seconds": 600,
         "compound_shell": "ask",
-        "auto_approve": true
+        "auto_approve": true,
+        "require_spec": true
       } }
   ]
 }
