@@ -101,7 +101,7 @@ export function git(root: string, args: string[]): { code: number; out: string }
 
 const GIT_ID = ["-c", "user.email=harness@local", "-c", "user.name=research-harness"]
 
-/** Initialise a git repo (and a sane .gitignore) if the project has none. */
+/** Initialise a git repo (and a small, common .gitignore) if the project has none. */
 export function ensureGitRepo(root: string, stateDir: string): void {
   if (git(root, ["rev-parse", "--git-dir"]).code !== 0) {
     git(root, ["init", "-q"])
