@@ -74,6 +74,7 @@ function detectTest(root: string, python: string, override?: string[]): string[]
     has("tox.ini")
   )
     return [python, "-m", "pytest", "-q"]
+  if (has("Makefile")) return ["make", "test"]
   return [python, "-m", "pytest", "-q"]
 }
 

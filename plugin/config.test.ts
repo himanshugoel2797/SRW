@@ -24,6 +24,9 @@ test("test_command is auto-detected per ecosystem, and overridable", () => {
   const rust = mkdtempSync(join(tmpdir(), "rh-"))
   writeFileSync(join(rust, "Cargo.toml"), "")
   expect(loadConfig(ctx({}, rust)).env.test).toEqual(["cargo", "test", "--quiet"])
+  const mk = mkdtempSync(join(tmpdir(), "rh-"))
+  writeFileSync(join(mk, "Makefile"), "")
+  expect(loadConfig(ctx({}, mk)).env.test).toEqual(["make", "test"])
   expect(loadConfig(ctx({ test_command: ["make", "check"] })).env.test).toEqual(["make", "check"])
 })
 
