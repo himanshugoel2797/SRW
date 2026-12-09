@@ -26,4 +26,6 @@ implementation. Run everything; report each check with its command, result, and
 tolerance.
 
 End with exactly one line: `ORACLE: PASS` or `ORACLE: FAIL`, then the commands and
-results. Ground every number in the fixture — never "the function is the oracle".
+results. Record the oracle scripts for provenance:
+`record({ kind: "oracle", outputs: [<script paths>] })`. Ground every number in the
+fixture — never "the function is the oracle".

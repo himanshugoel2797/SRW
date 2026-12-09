@@ -288,6 +288,7 @@ export function registerTools(ctx: any, cfg: ResearchConfig) {
           ts: new Date().toISOString(),
           session: context.sessionID,
           agent: context.agent,
+          tree_hash: treeHash(cfg.root),
           ...input,
         }
         mkdirSync(dirname(provPath), { recursive: true })

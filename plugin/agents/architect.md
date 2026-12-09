@@ -27,4 +27,5 @@ Given a goal and the repo:
 3. Be concrete: exact names, paths, settings, seeds, command. "Follow X" beats
    prose; a fixture beats "the function".
 
-Return the spec path and a one-paragraph summary.
+Return the spec path and a one-paragraph summary. Record it for provenance:
+`record({ kind: "spec", outputs: [<spec path>] })`.
