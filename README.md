@@ -55,21 +55,63 @@ cp /path/to/srw-harness/research.toml ./research.toml
 # 3. edit research.toml (models, paths, limits)
 ```
 
-## Using it
+## How to use it
 
-The harness produces **verifiable** results, not plausible ones. The method
-(`research-loop` skill) is: **spec + oracle first**, then independent
-implementation, then verification **against the oracle**, then select.
+You talk to the **main agent**. It runs the method (`research-loop` skill) and
+delegates the work to subagents. There are no commands to memorize — the only one
+is `/init` — you describe the task, and the method is: **spec + oracle first →
+independent implement → verify against the oracle → keep what passes.**
 
-- Ask the main agent to **use the `architect` subagent** to write the contract
-  (`specs/<task>.md`: goal, interfaces, style anchor, constraints, definition of
-  done, and the oracle). No oracle → build one first.
-- **`implementer`** works from the spec, following the named existing pattern.
-- **`verifier`** (read-only) runs the **oracle** — the machine-checkable ground
-  truth — not the implementer's tests — and ends with `VERDICT: PASS/FAIL`.
-- Run 2–3 independent attempts and keep the one that passes (best-of-N).
+Subagents run as **visible child sessions** and report back. The `verifier` is
+read-only and ends with `VERDICT: PASS/FAIL`; only PASS is done.
 
-Subagents run as visible, nested child sessions and report back.
+**The one thing to get right:** name the **oracle** (the machine-checkable ground
+truth — an existing implementation, a real tool, a test). If you don't, the
+`architect` will find or build one first. Without an oracle you're just grading
+the agent's homework.
+
+### Example — build something
+
+```
+> Add roots(a,b,c) in scripts/quad.py returning the two real roots, plus a test.
+  Follow the pattern in scripts/fib.py.
+```
+
+What happens (all visible):
+
+1. `architect` writes `specs/quad.md` — goal, exact signatures, style anchor
+   (`follow scripts/fib.py`), definition of done, and the oracle
+   (`pytest tests/test_quad.py`).
+2. `implementer` implements from the spec and runs the check.
+3. `verifier` runs the **oracle**, tries to falsify it, ends `VERDICT: PASS`.
+4. On `FAIL`, a fresh attempt; keep the one that passes.
+
+### Example — independently replicate existing work
+
+```
+> Independently redo the randomized Nyström CMD as an srwpy/uti_math_nystrom.py-style
+  module, faithful to uti_math_eigen.py conventions, with real emission.
+  Oracle = SRW's srwl_wfr_cmd. Don't read my implementation until after it works.
+```
+
+`architect` pins the **style anchor** (`uti_math_eigen.py`) and the **oracle**
+(`srwl_wfr_cmd`); `implementer` derives it from the spec; `verifier` runs the SRW
+oracle; independent attempts are kept only if the oracle accepts them.
+
+### Example — use one subagent
+
+```
+> Use the researcher subagent to survey PSD-Nyström sketches and cite sources.
+> Use the physics-critic subagent to attack this claim: "<claim>".
+> Use the drafter subagent to write docs/nystrom.md from runs/nystrom.npz.
+```
+
+### Steering
+
+- Watch each child session; reply to steer, or interrupt it.
+- Say *"stop until the verifier returns PASS"* to force the gate.
+- If a result isn't faithful, the fix is the **spec** (style anchor, constraints),
+  not a sternly-worded reminder.
 
 ## Subagents
 
