@@ -1,7 +1,12 @@
 // Auto-approve permission `ask`s inside a research project, and nudge a research
 // session that goes idle without a recorded PASS verdict.
+//
+// Empirically (opencode v2.3.2) the event envelope is `{type, data}` and
+// `session.created`/`session.agent.selected` carry a flat `data.agent`. The event
+// stream is server-global, so we also filter by `data.location.directory`.
 
 import { readFileSync } from "node:fs"
+import { resolve } from "node:path"
 
 import type { ResearchConfig } from "./config"
 import { RESEARCH_AGENTS } from "./hooks"
@@ -30,6 +35,14 @@ function eventOf(ev: any): { type: string; data: any } {
   return { type: ev?.type ?? ev?.event ?? "", data: ev?.data ?? ev?.properties ?? {} }
 }
 
+const agentOf = (d: any): string | undefined => d?.agent ?? d?.info?.agent
+
+/** Directory of the event, if it carries one (to ignore other projects). */
+function locationOf(d: any): string | undefined {
+  const loc = d?.location
+  return typeof loc === "string" ? loc : loc?.directory
+}
+
 /** Nudge a research session once if it goes idle with work done but no PASS verdict. */
 export function registerCompletionGate(ctx: any, cfg: ResearchConfig) {
   if (cfg.limits.requireVerdict === false) return undefined
@@ -39,12 +52,14 @@ export function registerCompletionGate(ctx: any, cfg: ResearchConfig) {
   void (async () => {
     try {
       for await (const ev of ctx.event.subscribe({
-        types: ["session.created", "session.idle"],
+        types: ["session.created", "session.agent.selected", "session.idle"],
         signal: controller.signal,
       })) {
         const { type, data: d } = eventOf(ev)
-        if (type === "session.created") {
-          if (d.info?.agent === "research") primary.add(d.sessionID)
+        if (type === "session.created" || type === "session.agent.selected") {
+          const sid = d.sessionID
+          if (agentOf(d) === "research") primary.add(sid)
+          else primary.delete(sid)
           continue
         }
         const sid = d.sessionID
@@ -64,12 +79,8 @@ export function registerCompletionGate(ctx: any, cfg: ResearchConfig) {
           await ctx.session.prompt({ sessionID: sid, parts })
         } catch {
           try {
-            await ctx.session.prompt({ path: { sessionID: sid }, body: { parts } })
-          } catch {
-            try {
-              await ctx.session.inbox?.enqueue?.({ sessionID: sid, parts })
-            } catch {}
-          }
+            await ctx.session.inbox?.enqueue?.({ sessionID: sid, parts })
+          } catch {}
         }
       }
     } catch {}
@@ -80,25 +91,30 @@ export function registerCompletionGate(ctx: any, cfg: ResearchConfig) {
 export function registerAutoApprover(ctx: any, cfg: ResearchConfig) {
   if (cfg.limits.autoApprove === false) return undefined
   const controller = new AbortController()
-  const researchSessions = new Set<string>()
+  const research = new Set<string>()
   const nonResearch = new Set<string>()
+  const foreign = (d: any) => {
+    const dir = locationOf(d)
+    return !!dir && !!cfg.root && resolve(dir) !== resolve(cfg.root)
+  }
   void (async () => {
     try {
       for await (const ev of ctx.event.subscribe({
-        types: ["permission.asked", "session.created", "session.updated"],
+        types: ["permission.asked", "session.created", "session.agent.selected"],
         signal: controller.signal,
       })) {
         const { type, data: d } = eventOf(ev)
-        if (type.startsWith("session.")) {
-          const agent = d.info?.agent
-          if (agent && RESEARCH_AGENTS.has(agent)) researchSessions.add(d.sessionID)
-          else if (agent) nonResearch.add(d.sessionID)
+        if (type === "session.created" || type === "session.agent.selected") {
+          const sid = d.sessionID
+          const agent = agentOf(d)
+          if (sid && agent && RESEARCH_AGENTS.has(agent) && !foreign(d)) research.add(sid)
+          else if (sid) nonResearch.add(sid)
           continue
         }
         if (!d.sessionID || !d.id) continue
-        // Approve research sessions; leave known build/plan sessions to the user;
-        // approve unknown sessions (so a subagent never blocks on an `ask`).
-        if (nonResearch.has(d.sessionID) && !researchSessions.has(d.sessionID)) continue
+        // Approve research sessions; leave known non-research (build/plan, other
+        // projects) to the user; approve unknown sessions so a subagent never hangs.
+        if (nonResearch.has(d.sessionID) && !research.has(d.sessionID)) continue
         try {
           await ctx.permission.reply({
             sessionID: d.sessionID,

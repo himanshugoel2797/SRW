@@ -42,6 +42,9 @@ const SPAWNABLE = ["explore", "architect", "oracle", "implementer", "verifier", 
 function permissionsFor(id: string) {
   const rules: Array<{ action: string; resource: string; effect: "allow" | "deny" }> = [
     { action: "*", resource: "*", effect: "deny" },
+    // External paths are checked against `external_directory` *before* read/edit;
+    // allow it so the evaluate hook (temp dir / write_roots policy) can run.
+    { action: "external_directory", resource: "*", effect: "allow" },
   ]
   for (const action of ALLOW[id] ?? ["read", "glob", "grep"]) {
     if (action === "subagent") {

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 
 import type { ResearchConfig } from "./config"
-import { registerCompletionGate } from "./permissions"
+import { registerAutoApprover, registerCompletionGate } from "./permissions"
 import { statePaths } from "./tools"
 
 const cfg = (root: string) =>
@@ -21,8 +21,8 @@ async function drive(provLines: any[]) {
   writeFileSync(sp.provPath, provLines.map((l) => JSON.stringify(l)).join("\n") + "\n")
   const calls: any[] = []
   const events = [
-    { type: "session.created", properties: { sessionID: "s1", info: { agent: "research" } } },
-    { type: "session.idle", properties: { sessionID: "s1" } },
+    { type: "session.created", data: { sessionID: "s1", agent: "research" } },
+    { type: "session.idle", data: { sessionID: "s1" } },
   ]
   const ctx = {
     event: { subscribe: () => (async function* () { for (const e of events) yield e })() },
@@ -48,4 +48,25 @@ test("no nudge when a PASS verdict is recorded", async () => {
 
 test("no nudge when nothing has run yet", async () => {
   expect((await drive([])).length).toBe(0)
+})
+
+test("auto-approver approves research+unknown, leaves build and foreign projects", async () => {
+  const root = mkdtempSync(join(tmpdir(), "rh-aa-"))
+  const replied: string[] = []
+  const events = [
+    { type: "session.created", data: { sessionID: "b", agent: "build", location: { directory: root } } },
+    { type: "permission.asked", data: { sessionID: "b", id: "p1" } },
+    { type: "session.created", data: { sessionID: "r", agent: "research", location: { directory: root } } },
+    { type: "permission.asked", data: { sessionID: "r", id: "p2" } },
+    { type: "session.created", data: { sessionID: "f", agent: "research", location: { directory: "/other" } } },
+    { type: "permission.asked", data: { sessionID: "f", id: "p3" } },
+    { type: "permission.asked", data: { sessionID: "u", id: "p4" } }, // unknown -> approve
+  ]
+  const ctx = {
+    event: { subscribe: () => (async function* () { for (const e of events) yield e })() },
+    permission: { reply: async (r: any) => void replied.push(r.requestID) },
+  }
+  registerAutoApprover(ctx, cfg(root))
+  await new Promise((r) => setTimeout(r, 20))
+  expect(replied).toEqual(["p2", "p4"])
 })

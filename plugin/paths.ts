@@ -57,8 +57,9 @@ export function isWithinWriteRoots(
   if (insideRoot) {
     const parts = rel.split(sep)
     if (parts.length === 1) return true // root-level file
-    if (writeRoots.length === 0) return true // no layout restriction
-    return writeRoots.includes(parts[0])
+    const relRoots = writeRoots.filter((r) => !isAbsolute(r))
+    if (relRoots.length === 0) return true // no layout restriction
+    return relRoots.includes(parts[0])
   }
 
   if (isUnder(canonical(tmpdir()), abs)) return true
@@ -70,6 +71,7 @@ export function isWithinWriteRoots(
 
 /** Human-readable reason a path was rejected, for the deny message. */
 export function writeScopeHint(writeRoots: string[]): string {
-  const base = "any path under the project (state dir excluded), root-level files, or the temp dir"
-  return writeRoots.length ? `allowed: ${base}, or write_roots (${writeRoots.join(", ")})` : `allowed: ${base}`
+  const relRoots = writeRoots.filter((r) => !isAbsolute(r))
+  const scoped = relRoots.length ? `paths under ${relRoots.join("/, ")}/` : "any path under the project"
+  return `allowed: ${scoped} (state dir excluded), root-level files, or the temp dir`
 }

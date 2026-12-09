@@ -291,7 +291,11 @@ export function registerTools(ctx: any, cfg: ResearchConfig) {
           session: context.sessionID,
           agent: context.agent,
           tree_hash: treeHash(cfg.root),
-          ...input,
+          kind: input.kind,
+          params: input.params,
+          metrics: input.metrics,
+          outputs: input.outputs,
+          note: input.note,
         }
         mkdirSync(dirname(provPath), { recursive: true })
         appendFileSync(provPath, JSON.stringify(rec) + "\n")

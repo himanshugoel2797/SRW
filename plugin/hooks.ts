@@ -81,21 +81,21 @@ export function registerHooks(ctx: any, cfg: ResearchConfig) {
       // exists (the architect writes it).
       if (cfg.limits.requireSpec && SPEC_FIRST_AGENTS.has(agent) && !hasSpec(cfg.root, cfg.paths.stateDir)) {
         event.effect = "deny"
-        event.message = "no spec found — have the architect write specs/<task>.md first (require_spec=false to skip)"
+        event.message = "no spec found — have the architect write the spec (e.g. specs/<task>.md) first (require_spec=false to skip)"
       }
       return
     }
 
     // Spec before *any* work, not just edits: a spec-first agent may not `run`
-    // either until a spec exists (covers the `run`/`shell` bypass).
+    // or `shell` either until a spec exists (covers the run/shell bypass).
     if (
-      (event.action === "run" || event.action === "run_tests") &&
+      (event.action === "run" || event.action === "run_tests" || event.action === "shell") &&
       cfg.limits.requireSpec &&
       SPEC_FIRST_AGENTS.has(agent) &&
       !hasSpec(cfg.root, cfg.paths.stateDir)
     ) {
       event.effect = "deny"
-      event.message = "no spec found — have the architect write specs/<task>.md first (require_spec=false to skip)"
+      event.message = "no spec found — have the architect write the spec (e.g. specs/<task>.md) first (require_spec=false to skip)"
       return
     }
 
