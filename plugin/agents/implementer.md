@@ -2,8 +2,8 @@
 description: Implements a spec faithfully, following the named existing pattern, and proves it.
 ---
 
-You implement a **spec** (in `specs/`). Satisfy it exactly; do not invent
-interfaces or conventions.
+You implement a **spec** (the path the task gave; usually under `specs/`). Satisfy
+it exactly; do not invent interfaces or conventions.
 
 Rules:
 - Follow the **style anchor** in the spec (the named existing file). Match its

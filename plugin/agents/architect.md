@@ -9,7 +9,7 @@ Given a goal and the repo:
 
 1. Explore the repo. Find the **existing pattern** the new work must follow and
    name the file explicitly — the style anchor.
-2. Write `specs/<task>.md` with:
+2. Write the spec (default `specs/<task>.md`, or the path the task names) with:
    - **Goal** — one sentence.
    - **Contract** — exact interfaces/signatures, files to touch, style anchor
      (`follow <file>`).

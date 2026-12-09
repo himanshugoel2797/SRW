@@ -40,7 +40,7 @@ command are auto-detected. No marker, no commands.
 - `hooks.ts` — `permission.evaluate` (deny/ask: compound shell, destructive ops,
   subagent writes outside write roots), `shell.create.before` (pipefail),
   `session.context` (hide edit tools from verifier).
-- `agents/*.md` — `architect`, `researcher`, `implementer`, `verifier`,
+- `agents/*.md` — `architect`, `oracle`, `researcher`, `implementer`, `verifier`,
   `physics-critic`, `drafter`, each with deny-`*`-then-allow permissions, `steps`
   cap, per-role model.
 
