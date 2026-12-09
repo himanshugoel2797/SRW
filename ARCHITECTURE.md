@@ -86,9 +86,10 @@ autonomous work land is the *task interface*: a **contract** and a
 
 ## Restriction mechanisms
 
-Per-agent `permissions` (hard deny) · `steps` caps · per-agent `model` · parent
-`subagent` allowlist · `experimental.subagent_depth` · plugin `permission.assert`
-on custom tools · `skill` permission · (later) worktree isolation.
+Per-agent `permissions` (hard deny) · `steps` caps · per-agent `model` · explicit
+parent `subagent` allowlist (the orchestrator may spawn only the harness subagents)
+· `experimental.subagent_depth` · plugin `permission.assert` on custom tools ·
+`skill` permission · (later) worktree isolation.
 
 ## Testing
 

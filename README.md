@@ -131,8 +131,8 @@ Same loop: `specs/quad.md` with style anchor (`scripts/fib.py`) and oracle
 **Primary**: `research` — the mode you select; it orchestrates the method and
 delegates (no direct edits).
 
-**Subagents** (launched by `research` via the `subagent` tool; each has
-deny-`*`-then-allow permissions, a `steps` cap, and a per-role model):
+**Subagents** (the only ones `research` may spawn; each has deny-`*`-then-allow
+permissions, a `steps` cap, and a per-role model):
 
 | Agent | Writes | Purpose |
 |---|---|---|
@@ -157,11 +157,12 @@ Skills are advertised globally and load on demand.
 (throttled + cached), `record` (provenance).
 
 **Hooks**: compound `shell` → ask/deny; destructive ops → ask; a confined subagent
-writing outside the project → deny; `pipefail` injection; edit tools hidden from
-the verifier. A `permission.asked` auto-approver keeps non-interactive subagents
-unblocked (`limits.auto_approve`). `run`/`run_tests` are capped by
-`limits.run_gate_seconds` (override with `timeout_s`), so a hung command cannot
-hang the task.
+writing outside the project → deny; spec-before-code gate for
+`implementer`/`oracle`/`drafter`; `pipefail` injection; edit tools hidden from
+the verifier. A `permission.asked` auto-approver keeps non-interactive **research**
+subagents unblocked (`limits.auto_approve`), scoped so `build`/`plan` is untouched.
+`run`/`run_tests` are capped by `limits.run_gate_seconds` (override with
+`timeout_s`), so a hung command cannot hang the task.
 
 ## Configuration
 

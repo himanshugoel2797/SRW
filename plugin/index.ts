@@ -36,15 +36,21 @@ const ALLOW: Record<string, string[]> = {
   drafter: ["read", "glob", "grep", "edit", "shell", "run", "run_tests", "log", "record", "skill", "execute"],
 }
 
+// The only subagents the orchestrator may spawn (an explicit allowlist, not `*`).
+const SPAWNABLE = ["architect", "oracle", "implementer", "verifier", "researcher", "physics-critic", "drafter"]
+
 function permissionsFor(id: string) {
-  return [
-    { action: "*", resource: "*", effect: "deny" as const },
-    ...(ALLOW[id] ?? ["read", "glob", "grep"]).map((action) => ({
-      action,
-      resource: "*",
-      effect: "allow" as const,
-    })),
+  const rules: Array<{ action: string; resource: string; effect: "allow" | "deny" }> = [
+    { action: "*", resource: "*", effect: "deny" },
   ]
+  for (const action of ALLOW[id] ?? ["read", "glob", "grep"]) {
+    if (action === "subagent") {
+      for (const s of SPAWNABLE) rules.push({ action, resource: s, effect: "allow" })
+    } else {
+      rules.push({ action, resource: "*", effect: "allow" })
+    }
+  }
+  return rules
 }
 
 function parseFrontmatter(text: string): { data: Record<string, string>; body: string } {
