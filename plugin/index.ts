@@ -13,6 +13,7 @@ import { Plugin } from "@opencode/plugin"
 import { DEFAULT_RESEARCH_TOML, findMarker, loadConfig } from "./config"
 import { registerHooks } from "./hooks"
 import { registerStatusCommand } from "./maintenance"
+import { registerAutoApprover } from "./permissions"
 import { registerCommands } from "./pursue"
 import { registerTools } from "./tools"
 
@@ -126,6 +127,7 @@ export default Plugin.define({
     registerTools(ctx, cfg)
     registerHooks(ctx, cfg)
     registerCommands(ctx, cfg)
+    registerAutoApprover(ctx, cfg)
     await registerAgents(ctx, cfg)
   },
 })

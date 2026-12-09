@@ -3,17 +3,19 @@
 
 [models]
 # providerID/model per role. Empty inherits the session model.
-main = ""
-researcher = ""
-verifier = ""
-"physics-critic" = ""
-drafter = ""
+main = "llm-internal/default"
+researcher = "llm-internal/default"
+verifier = "llm-internal/default"
+"physics-critic" = "llm-internal/default"
+drafter = "llm-internal/default"
 
 [limits]
 max_test_runs_per_task = 6
 run_gate_seconds = 600
 # how to treat compound shell commands (a && b, a | b): allow | ask | deny
 compound_shell = "ask"
+# auto-approve asks in non-interactive subagent sessions (keeps runs moving)
+auto_approve = true
 max_pursue_iters = 4
 pursue_budget_seconds = 3600
 
