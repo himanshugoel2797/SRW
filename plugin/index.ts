@@ -26,7 +26,7 @@ const ALLOW: Record<string, string[]> = {
     "read", "glob", "grep", "shell", "run", "run_tests", "log", "record",
     "skill", "execute", "question", "subagent", "webfetch", "websearch",
   ],
-  architect: ["read", "glob", "grep", "edit", "shell", "run", "log", "skill", "execute", "question"],
+  architect: ["read", "glob", "grep", "edit", "shell", "run", "log", "record", "skill", "execute", "question"],
   oracle: ["read", "glob", "grep", "edit", "shell", "run", "run_tests", "log", "record", "skill", "execute"],
   researcher: ["read", "glob", "grep", "webfetch", "websearch", "skill", "execute"],
   "physics-critic": ["read", "glob", "grep", "webfetch", "websearch", "skill", "execute"],
